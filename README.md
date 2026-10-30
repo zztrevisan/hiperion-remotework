@@ -15,6 +15,8 @@ Alterações feitas em 30/10/2026:
 - **Nome e marca:** app renomeado para `HiperionRemoteWork`, com nome, ícones, logos e propriedades do `.exe` trocados, inclusive no instalador.
 - **Tela inicial:** texto "Desenvolvido por RustDesk" removido. O copyright original continua em Configurações → Sobre.
 - **Barra de abas:** título fixo trocado pelo nome do app.
+- **Contas:** login, aba Conta e catálogo de endereços desativados.
+- **Links e termos:** links de privacidade, site, preços e acordo de licença do RustDesk removidos da interface. A instalação mostra um aviso da Hiperion. O crédito ao RustDesk e o copyright continuam em Configurações → Sobre.
 - **Instalação:** o instalador agora renomeia o `.exe` para o nome do app, como a rotina de atualização já fazia.
 - **Compilação:** workflows reduzidos a Windows x64, com o workflow manual `hiperion-windows.yml`.
 - **Repositório:** `libs/hbb_common` entra como pasta, não como submódulo, e o `.gitignore` não ignora mais PNG e SVG.
