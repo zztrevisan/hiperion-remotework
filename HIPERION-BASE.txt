@@ -1,0 +1,2 @@
+RustDesk upstream: ef827fdb34aef13cb37826b9efc62e8b9a28f1b0
+hbb_common upstream: fae47e024dd83cef6aaecde0aa7d11731df11649
