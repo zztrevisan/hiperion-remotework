@@ -26,6 +26,9 @@ const MAX_ERROS = 5;          // erros de senha antes de bloquear por 15 min
 const BLOQUEIO_SEG = 15 * 60;
 const SENHA_MINIMA = 10;
 const FOTO_MAX_BYTES = 150 * 1024; // o navegador reduz a foto para 256x256 antes de enviar
+const ANEXO_MAX_BYTES = 600 * 1024; // comprovante: o navegador reduz para ate 1600px
+const ALMOCO_MAX_SEG = 4 * 3600;   // almoco esquecido aberto fecha sozinho
+const DIAS_JUSTIFICAR = 7;         // ate quantos dias para tras da para justificar
 const USUARIO_VALIDO = /^[a-z0-9._-]{3,32}$/;
 
 if (!SEGREDO) {
@@ -61,6 +64,28 @@ db.exec(`
     status TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS eventos_pc_ts ON eventos (pc, ts);
+  CREATE TABLE IF NOT EXISTS pausas (
+    id INTEGER PRIMARY KEY,
+    pc TEXT NOT NULL,
+    inicio INTEGER NOT NULL,
+    fim INTEGER,
+    automatica INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS pausas_pc_inicio ON pausas (pc, inicio);
+  CREATE TABLE IF NOT EXISTS justificativas (
+    id INTEGER PRIMARY KEY,
+    pc TEXT NOT NULL,
+    usuario_id INTEGER,
+    autor TEXT NOT NULL,
+    dia TEXT NOT NULL,
+    minutos INTEGER NOT NULL,
+    motivo TEXT NOT NULL,
+    anexo BLOB,
+    situacao TEXT NOT NULL DEFAULT 'pendente',
+    observacao TEXT,
+    revisor TEXT,
+    criada INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS fotos (
     pc TEXT PRIMARY KEY,
     dados BLOB NOT NULL,
@@ -80,6 +105,11 @@ db.exec(`
   );
   PRAGMA foreign_keys = ON;
 `);
+// bancos antigos: quem nao era administrador vira funcionario, sem PC vinculado
+if (!db.prepare('PRAGMA table_info(usuarios)').all().some((c) => c.name === 'pc')) {
+  db.exec('ALTER TABLE usuarios ADD COLUMN pc TEXT');
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS usuarios_pc ON usuarios (pc) WHERE pc IS NOT NULL');
 
 const sql = {
   pc: db.prepare('SELECT * FROM pcs WHERE pc = ?'),
@@ -104,21 +134,39 @@ const sql = {
     ON CONFLICT (pc) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado`),
   removerFoto: db.prepare('DELETE FROM fotos WHERE pc = ?'),
   eventosDia: db.prepare('SELECT ts, status FROM eventos WHERE pc = ? AND ts >= ? AND ts < ? ORDER BY ts'),
-  usuarios: db.prepare('SELECT id, usuario, nome, admin FROM usuarios ORDER BY nome'),
+  usuarios: db.prepare('SELECT id, usuario, nome, admin, pc FROM usuarios ORDER BY nome'),
   contarUsuarios: db.prepare('SELECT COUNT(*) AS n FROM usuarios'),
   contarPcs: db.prepare('SELECT COUNT(*) AS n FROM pcs'),
   contarAdmins: db.prepare('SELECT COUNT(*) AS n FROM usuarios WHERE admin = 1'),
   usuarioPorNome: db.prepare('SELECT * FROM usuarios WHERE usuario = ?'),
   usuarioPorId: db.prepare('SELECT * FROM usuarios WHERE id = ?'),
-  criarUsuario: db.prepare('INSERT INTO usuarios (usuario, nome, senha, admin) VALUES (?, ?, ?, ?)'),
+  criarUsuario: db.prepare('INSERT INTO usuarios (usuario, nome, senha, admin, pc) VALUES (?, ?, ?, ?, ?)'),
+  usuarioDoPc: db.prepare('SELECT id FROM usuarios WHERE pc = ?'),
+  vincularPc: db.prepare('UPDATE usuarios SET pc = ? WHERE id = ?'),
   trocarSenha: db.prepare('UPDATE usuarios SET senha = ? WHERE id = ?'),
   removerUsuario: db.prepare('DELETE FROM usuarios WHERE id = ?'),
   criarSessao: db.prepare('INSERT INTO sessoes (token, usuario_id, expira) VALUES (?, ?, ?)'),
-  sessao: db.prepare(`SELECT u.id, u.usuario, u.nome, u.admin FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+  sessao: db.prepare(`SELECT u.id, u.usuario, u.nome, u.admin, u.pc FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
     WHERE s.token = ? AND s.expira > ?`),
   apagarSessao: db.prepare('DELETE FROM sessoes WHERE token = ?'),
   apagarSessoesDe: db.prepare('DELETE FROM sessoes WHERE usuario_id = ?'),
   apagarVencidas: db.prepare('DELETE FROM sessoes WHERE expira <= ?'),
+  pausaAberta: db.prepare('SELECT * FROM pausas WHERE pc = ? AND fim IS NULL'),
+  pausasAbertas: db.prepare('SELECT pc FROM pausas WHERE fim IS NULL'),
+  abrirPausa: db.prepare('INSERT INTO pausas (pc, inicio) VALUES (?, ?)'),
+  fecharPausa: db.prepare('UPDATE pausas SET fim = ? WHERE id = ?'),
+  fecharEsquecidas: db.prepare('UPDATE pausas SET fim = inicio + ?, automatica = 1 WHERE fim IS NULL AND inicio < ?'),
+  pausasPeriodo: db.prepare('SELECT * FROM pausas WHERE inicio >= ? AND inicio < ? ORDER BY inicio'),
+  justificado: db.prepare(`SELECT pc, SUM(minutos) AS minutos FROM justificativas
+    WHERE dia = ? AND situacao = 'aprovada' GROUP BY pc`),
+  criarJustificativa: db.prepare(`INSERT INTO justificativas (pc, usuario_id, autor, dia, minutos, motivo, anexo, criada)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+  justificativa: db.prepare('SELECT * FROM justificativas WHERE id = ?'),
+  minhasJustificativas: db.prepare(`SELECT id, dia, minutos, motivo, situacao, observacao, revisor, criada, anexo IS NOT NULL AS temAnexo
+    FROM justificativas WHERE pc = ? ORDER BY criada DESC LIMIT 30`),
+  justificativasPendentes: db.prepare(`SELECT id, pc, autor, dia, minutos, motivo, situacao, criada, anexo IS NOT NULL AS temAnexo
+    FROM justificativas WHERE situacao = 'pendente' ORDER BY criada`),
+  decidir: db.prepare('UPDATE justificativas SET situacao = ?, observacao = ?, revisor = ? WHERE id = ?'),
 };
 
 const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -153,13 +201,13 @@ if (sql.contarUsuarios.get().n === 0) {
     console.error('Defina PAINEL_SENHA para criar o primeiro administrador (veja o .env.exemplo).');
     process.exit(1);
   }
-  sql.criarUsuario.run(USUARIO, 'Administrador', await hashSenha(SENHA), 1);
+  sql.criarUsuario.run(USUARIO, 'Administrador', await hashSenha(SENHA), 1, null);
 }
 // usuario inexistente gasta o mesmo tempo que senha errada
 const HASH_FALSO = await hashSenha(randomBytes(16).toString('hex'));
 
 // PCs de exemplo para testar o painel sem agentes
-function preencherDemo() {
+async function preencherDemo() {
   if (sql.contarPcs.get().n) return;
   const ts = agora();
   const dia = diaDe(ts);
@@ -176,6 +224,12 @@ function preencherDemo() {
     sql.evento.run(pc, ts - 4 * 3600, 'ativo');
     sql.evento.run(pc, ts - 60 * 60, atual);
   }
+  sql.abrirPausa.run('PC-04', ts - 20 * 60);
+  sql.criarJustificativa.run('PC-02', null, 'Funcionário 2', dia, 30, 'Consulta médica no fim da manhã.', null, ts - 3600);
+  sql.criarJustificativa.run('PC-09', null, 'Funcionário 9', dia, 45, 'Internet caiu em casa.', null, ts - 1800);
+  if (process.env.DEMO_SENHA_FUNCIONARIO) {
+    sql.criarUsuario.run('funcionario', 'Funcionário 1', await hashSenha(process.env.DEMO_SENHA_FUNCIONARIO), 0, 'PC-01');
+  }
 }
 
 function classificar(conectado, ocioso) {
@@ -184,9 +238,24 @@ function classificar(conectado, ocioso) {
   return usando ? 'presencial' : 'desconectado';
 }
 
+function fecharEsquecidas() {
+  sql.fecharEsquecidas.run(ALMOCO_MAX_SEG, agora() - ALMOCO_MAX_SEG);
+}
+
+// limites do dia no fuso configurado: procura a meia-noite local
+function limitesDoDia(dia) {
+  const inicio = Math.floor(new Date(`${dia}T00:00:00Z`).getTime() / 1000) - 14 * 3600;
+  return [inicio, inicio + 40 * 3600];
+}
+
+function pausasDoDia(dia) {
+  return sql.pausasPeriodo.all(...limitesDoDia(dia)).filter((p) => diaDe(p.inicio) === dia);
+}
+
 function registrarSinal({ pc, funcionario, conectado, ocioso }) {
   const ts = agora();
-  const status = classificar(conectado, ocioso);
+  fecharEsquecidas();
+  const status = sql.pausaAberta.get(pc) ? 'almoco' : classificar(conectado, ocioso);
   const anterior = sql.pc.get(pc);
   const continuo = anterior && ts - anterior.ultimo_sinal <= SEM_SINAL_SEG;
 
@@ -203,23 +272,31 @@ function registrarSinal({ pc, funcionario, conectado, ocioso }) {
   }
 
   const mudou = !continuo || anterior.status !== status;
-  if (mudou) sql.evento.run(pc, ts, status);
+  if (mudou && status !== 'almoco') sql.evento.run(pc, ts, status); // o almoco entra na linha do tempo pelas pausas
   sql.salvarPc.run(pc, funcionario, status, ocioso, ts, mudou ? ts : anterior.desde);
   return status;
 }
 
 function painel(dia) {
+  fecharEsquecidas();
   const ts = agora();
+  const eHoje = dia === diaDe(ts);
   const parado = (p) => !DEMO && ts - p.ultimo_sinal > SEM_SINAL_SEG;
+  const abertas = new Set(sql.pausasAbertas.all().map((p) => p.pc));
+  const almocos = {};
+  for (const a of pausasDoDia(dia)) almocos[a.pc] = (almocos[a.pc] || 0) + (a.fim || ts) - a.inicio;
+  const justificado = Object.fromEntries(sql.justificado.all(dia).map((j) => [j.pc, j.minutos]));
   return sql.todos.all(dia).map((p) => ({
     pc: p.pc,
     funcionario: p.funcionario,
-    status: dia === diaDe(ts) && parado(p) ? 'sem-sinal' : p.status,
+    status: eHoje && abertas.has(p.pc) ? 'almoco' : eHoje && parado(p) ? 'sem-sinal' : p.status === 'almoco' ? 'desconectado' : p.status,
     desde: parado(p) ? p.ultimo_sinal : p.desde,
     ultimoSinal: p.ultimo_sinal,
     ativo: p.ativo || 0,
     ausente: p.ausente || 0,
     presencial: p.presencial || 0,
+    almoco: almocos[p.pc] || 0,
+    justificado: (justificado[p.pc] || 0) * 60,
     primeiraConexao: p.primeira_conexao,
     ultimaConexao: p.ultima_conexao,
     foto: p.foto,
@@ -227,9 +304,12 @@ function painel(dia) {
 }
 
 function eventosDoDia(pc, dia) {
-  // limites do dia no fuso configurado: procura a meia-noite local
-  const inicio = Math.floor(new Date(`${dia}T00:00:00Z`).getTime() / 1000) - 14 * 3600;
-  return sql.eventosDia.all(pc, inicio, inicio + 40 * 3600).filter((e) => diaDe(e.ts) === dia);
+  const eventos = sql.eventosDia.all(pc, ...limitesDoDia(dia)).filter((e) => diaDe(e.ts) === dia);
+  for (const a of pausasDoDia(dia).filter((x) => x.pc === pc)) {
+    eventos.push({ ts: a.inicio, status: 'almoco' });
+    if (a.fim) eventos.push({ ts: a.fim, status: a.automatica ? 'fim-almoco-auto' : 'fim-almoco' });
+  }
+  return eventos.sort((x, y) => x.ts - y.ts);
 }
 
 function lerCorpo(req, limite = 4096) {
@@ -296,12 +376,17 @@ async function lerJson(req, limite) {
 }
 
 // aceita so JPEG: e o formato que o painel gera, e nada mais e servido como imagem
-function decodificarFoto(dados) {
+function decodificarJpeg(dados, limite) {
   const prefixo = 'data:image/jpeg;base64,';
   if (typeof dados !== 'string' || !dados.startsWith(prefixo)) return null;
-  const foto = Buffer.from(dados.slice(prefixo.length), 'base64');
-  const jpeg = foto.length > 3 && foto[0] === 0xff && foto[1] === 0xd8 && foto[2] === 0xff;
-  return jpeg && foto.length <= FOTO_MAX_BYTES ? foto : null;
+  const imagem = Buffer.from(dados.slice(prefixo.length), 'base64');
+  const jpeg = imagem.length > 3 && imagem[0] === 0xff && imagem[1] === 0xd8 && imagem[2] === 0xff;
+  return jpeg && imagem.length <= limite ? imagem : null;
+}
+
+function enviarJpeg(res, dados, cache) {
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+  res.end(dados);
 }
 
 const senhaInvalida = (senha) => typeof senha !== 'string' || senha.length < SENHA_MINIMA || senha.length > 200;
@@ -385,7 +470,7 @@ export async function tratar(req, res) {
       return responder(res, 200, { ok: true });
     }
     if (req.method === 'GET' && url.pathname === '/api/eu') {
-      return responder(res, 200, { usuario: sessao.usuario, nome: sessao.nome, admin: Boolean(sessao.admin), senhaMinima: SENHA_MINIMA, demo: DEMO });
+      return responder(res, 200, { usuario: sessao.usuario, nome: sessao.nome, admin: Boolean(sessao.admin), pc: sessao.pc, senhaMinima: SENHA_MINIMA, diasJustificar: DIAS_JUSTIFICAR, demo: DEMO });
     }
     if (req.method === 'POST' && url.pathname === '/api/senha') {
       const corpo = await lerJson(req);
@@ -397,20 +482,76 @@ export async function tratar(req, res) {
       iniciarSessao(res, req, conta.id);
       return responder(res, 200, { ok: true });
     }
+    if (req.method === 'GET' && url.pathname === '/api/meu') {
+      if (!sessao.pc) return responder(res, 200, { dia: diaDe(agora()), hoje: diaDe(agora()), pc: null, justificativas: [] });
+      const dia = url.searchParams.get('dia') || diaDe(agora());
+      if (!DIA_VALIDO.test(dia)) return responder(res, 400, { erro: 'dia' });
+      return responder(res, 200, {
+        dia, hoje: diaDe(agora()), pc: painel(dia).find((p) => p.pc === sessao.pc) || null,
+        almocando: Boolean(sql.pausaAberta.get(sessao.pc)), justificativas: sql.minhasJustificativas.all(sessao.pc),
+      });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/almoco') {
+      if (!sessao.pc) return responder(res, 400, { erro: 'sem-pc' });
+      const { iniciar } = await lerJson(req);
+      fecharEsquecidas();
+      const aberta = sql.pausaAberta.get(sessao.pc);
+      if (iniciar === true && !aberta) sql.abrirPausa.run(sessao.pc, agora());
+      if (iniciar === false && aberta) sql.fecharPausa.run(agora(), aberta.id);
+      return responder(res, 200, { almocando: Boolean(sql.pausaAberta.get(sessao.pc)) });
+    }
+    if (url.pathname === '/api/justificativas') {
+      if (req.method === 'GET') {
+        if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
+        return responder(res, 200, { justificativas: sql.justificativasPendentes.all() });
+      }
+      if (req.method === 'POST') {
+        if (!sessao.pc) return responder(res, 400, { erro: 'sem-pc' });
+        const corpo = await lerJson(req, ANEXO_MAX_BYTES * 2);
+        const hoje = diaDe(agora());
+        const limite = diaDe(agora() - DIAS_JUSTIFICAR * 86400);
+        const minutos = Number(corpo.minutos);
+        const motivo = String(corpo.motivo || '').trim().slice(0, 500);
+        if (!DIA_VALIDO.test(String(corpo.dia)) || corpo.dia > hoje || corpo.dia < limite) return responder(res, 400, { erro: 'dia-justificativa' });
+        if (!Number.isInteger(minutos) || minutos < 1 || minutos > 720 || !motivo) return responder(res, 400, { erro: 'dados-justificativa' });
+        const anexo = corpo.anexo ? decodificarJpeg(corpo.anexo, ANEXO_MAX_BYTES) : null;
+        if (corpo.anexo && !anexo) return responder(res, 400, { erro: 'foto' });
+        sql.criarJustificativa.run(sessao.pc, sessao.id, sessao.nome, corpo.dia, minutos, motivo, anexo, agora());
+        return responder(res, 201, { ok: true });
+      }
+    }
+    const rotaJust = url.pathname.match(/^\/api\/justificativas\/(\d+)\/(anexo|decisao)$/);
+    if (rotaJust) {
+      const just = sql.justificativa.get(Number(rotaJust[1]));
+      if (!just) return responder(res, 404, { erro: 'nao encontrado' });
+      if (req.method === 'GET' && rotaJust[2] === 'anexo') {
+        if (!sessao.admin && just.pc !== sessao.pc) return responder(res, 403, { erro: 'admin' });
+        if (!just.anexo) return responder(res, 404, { erro: 'nao encontrado' });
+        return enviarJpeg(res, just.anexo, 'private, no-store');
+      }
+      if (req.method === 'POST' && rotaJust[2] === 'decisao') {
+        if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
+        const corpo = await lerJson(req);
+        if (typeof corpo.aprovada !== 'boolean') return responder(res, 400, { erro: 'dados' });
+        sql.decidir.run(corpo.aprovada ? 'aprovada' : 'recusada', String(corpo.observacao || '').trim().slice(0, 300) || null, sessao.nome, just.id);
+        return responder(res, 200, { ok: true });
+      }
+      return responder(res, 404, { erro: 'nao encontrado' });
+    }
     if (url.pathname === '/api/foto') {
       const pc = url.searchParams.get('pc') || '';
       if (!pc) return responder(res, 400, { erro: 'parametros' });
+      if (!sessao.admin && pc !== sessao.pc) return responder(res, 403, { erro: 'admin' });
       if (req.method === 'GET') {
         const foto = sql.foto.get(pc);
         if (!foto) return responder(res, 404, { erro: 'nao encontrado' });
-        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
-        return res.end(foto.dados);
+        return enviarJpeg(res, foto.dados, 'private, max-age=86400');
       }
       if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
       if (!sql.pc.get(pc)) return responder(res, 404, { erro: 'nao encontrado' });
       if (req.method === 'POST') {
         const corpo = await lerJson(req, FOTO_MAX_BYTES * 2);
-        const foto = decodificarFoto(corpo.foto);
+        const foto = decodificarJpeg(corpo.foto, FOTO_MAX_BYTES);
         if (!foto) return responder(res, 400, { erro: 'foto' });
         sql.salvarFoto.run(pc, foto, agora());
         return responder(res, 200, { ok: true });
@@ -432,12 +573,22 @@ export async function tratar(req, res) {
         if (!USUARIO_VALIDO.test(usuario) || !nome) return responder(res, 400, { erro: 'dados' });
         if (senhaInvalida(corpo.senha)) return responder(res, 400, { erro: 'senha-curta' });
         if (sql.usuarioPorNome.get(usuario)) return responder(res, 409, { erro: 'usuario-existe' });
-        sql.criarUsuario.run(usuario, nome, await hashSenha(corpo.senha), corpo.admin === true ? 1 : 0);
+        const pc = corpo.pc ? String(corpo.pc).slice(0, 64) : null;
+        if (pc && sql.usuarioDoPc.get(pc)) return responder(res, 409, { erro: 'pc-ocupado' });
+        sql.criarUsuario.run(usuario, nome, await hashSenha(corpo.senha), corpo.admin === true ? 1 : 0, pc);
         return responder(res, 201, { ok: true });
       }
-      const rota = url.pathname.match(/^\/api\/usuarios\/(\d+)(\/senha)?$/);
+      const rota = url.pathname.match(/^\/api\/usuarios\/(\d+)(\/senha|\/pc)?$/);
       const alvo = rota && sql.usuarioPorId.get(Number(rota[1]));
       if (!alvo) return responder(res, 404, { erro: 'nao encontrado' });
+      if (req.method === 'POST' && rota[2] === '/pc') {
+        const corpo = await lerJson(req);
+        const pc = corpo.pc ? String(corpo.pc).slice(0, 64) : null;
+        const dono = pc && sql.usuarioDoPc.get(pc);
+        if (dono && dono.id !== alvo.id) return responder(res, 409, { erro: 'pc-ocupado' });
+        sql.vincularPc.run(pc, alvo.id);
+        return responder(res, 200, { ok: true });
+      }
       if (req.method === 'POST' && rota[2]) {
         const corpo = await lerJson(req);
         if (senhaInvalida(corpo.senha)) return responder(res, 400, { erro: 'senha-curta' });
@@ -456,6 +607,7 @@ export async function tratar(req, res) {
     }
     if (req.method === 'GET' && url.pathname === '/') return responder(res, 200, HTML, 'text/html; charset=utf-8');
     if (req.method === 'GET' && url.pathname === '/api/painel') {
+      if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
       const dia = url.searchParams.get('dia') || diaDe(agora());
       if (!DIA_VALIDO.test(dia)) return responder(res, 400, { erro: 'dia' });
       return responder(res, 200, { dia, hoje: diaDe(agora()), minutosAusente: MINUTOS_AUSENTE, pcs: painel(dia) });
@@ -464,6 +616,7 @@ export async function tratar(req, res) {
       const dia = url.searchParams.get('dia') || diaDe(agora());
       const pc = url.searchParams.get('pc') || '';
       if (!DIA_VALIDO.test(dia) || !pc) return responder(res, 400, { erro: 'parametros' });
+      if (!sessao.admin && pc !== sessao.pc) return responder(res, 403, { erro: 'admin' });
       return responder(res, 200, { pc, dia, eventos: eventosDoDia(pc, dia) });
     }
     return responder(res, 404, { erro: 'nao encontrado' });
@@ -473,7 +626,7 @@ export async function tratar(req, res) {
   }
 }
 
-if (DEMO) preencherDemo();
+if (DEMO) await preencherDemo();
 if (!NA_VERCEL) {
   http.createServer(tratar).listen(PORTA, ENDERECO, () => console.log(`Painel de atividade em ${ENDERECO}:${PORTA}`));
 }

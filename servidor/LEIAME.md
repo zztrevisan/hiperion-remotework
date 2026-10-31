@@ -16,7 +16,7 @@ Hbbs, hbbr, painel e Caddy sobem como tarefas agendadas com o Windows, mesmo sem
 
 ## Teste na Vercel
 
-A pasta `monitor` também sobe na Vercel, para testar a tela. Rode lá `vercel deploy --prod`, com `MONITOR_SEGREDO`, `PAINEL_SENHA` e `DEMO=1` nas variáveis do projeto.
+A pasta `monitor` também sobe na Vercel, para testar a tela. Rode lá `vercel deploy --prod`, com `MONITOR_SEGREDO`, `PAINEL_SENHA`, `DEMO=1` e `DEMO_SENHA_FUNCIONARIO` nas variáveis do projeto. Essa última cria o usuário de teste `funcionario`, ligado ao PC-01.
 
 A Vercel não tem disco: o banco fica em `/tmp` e some quando a função reinicia. Por isso, usuários e fotos não ficam guardados, e o `DEMO=1` mostra PCs de exemplo. Não serve para produção nem para receber os agentes.
 
@@ -62,7 +62,9 @@ Ele sobe junto, pelo mesmo `docker-compose.yml`: o serviço `monitor` (Node.js +
 4. No `config.ps1`, preencha `$MonitorUrl = 'https://painel.hiperion.com.br'` e `$MonitorSegredo` com o mesmo segredo. O `instalar-pc-empresa.ps1` passa a instalar o agente.
 5. Abra `https://painel.hiperion.com.br` e entre com o usuário e a senha do `.env`.
 
-**Quem acessa o painel:** o usuário e a senha do `.env` criam o primeiro administrador, só na primeira subida. Depois de entrar, troque a senha e crie um usuário para cada pessoa em **Usuários**. Administrador cria, remove e redefine senhas. Os outros só veem o painel. O login dura 12 horas, e cinco senhas erradas bloqueiam aquele usuário naquele IP por 15 minutos.
+**Quem acessa o painel:** o usuário e a senha do `.env` criam o primeiro administrador, só na primeira subida. Depois de entrar, troque a senha e crie um usuário para cada pessoa em **Usuários**. Há dois perfis: o **administrador** vê todos, gerencia usuários e aprova justificativas, e o **funcionário** vê só o próprio dia. Vincule cada funcionário ao PC dele em **Usuários**. O login dura 12 horas, e cinco senhas erradas bloqueiam aquele usuário naquele IP por 15 minutos.
+
+**Almoço e justificativas:** o funcionário marca a saída e a volta do almoço com um clique. Esse tempo não conta como ativo nem como ausente, e um almoço esquecido aberto fecha sozinho depois de 4 horas. Ele também pode justificar uma ausência de até 7 dias atrás, com motivo e foto ou print opcional, e o administrador aprova ou recusa. O painel mostra o tempo justificado sem alterar o tempo ausente medido. Isso não substitui o controle de ponto oficial da empresa.
 
 **Fotos:** o administrador clica no círculo do cartão para colocar ou trocar a foto do funcionário. Sem foto, aparecem as iniciais. A foto vai para 256×256, fica só no banco do painel e só quem tem login vê.
 

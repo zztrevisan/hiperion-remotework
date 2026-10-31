@@ -10,13 +10,13 @@
     color-scheme: light dark;
     --fundo: #f3f5f9; --cartao: #ffffff; --cartao2: #eef1f6; --borda: #dde3ec; --texto: #16213b; --suave: #5b6680;
     --marca: #2b6aa3; --ativo: #2b6aa3; --ausente: #b5651d; --presencial: #2f7d6d;
-    --desconectado: #6b7690; --semsinal: #a3acbd; --pill-texto: #ffffff; --sombra: 0 1px 2px rgba(22, 33, 59, .06);
+    --desconectado: #6b7690; --semsinal: #a3acbd; --almoco: #7a5aa6; --pill-texto: #ffffff; --sombra: 0 1px 2px rgba(22, 33, 59, .06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --fundo: #0e1526; --cartao: #162036; --cartao2: #1e2a44; --borda: #2a3654; --texto: #eef2f8; --suave: #a9b5cc;
       --marca: #7fb3e3; --ativo: #4d8fd1; --ausente: #d08a3a; --presencial: #3f9c88;
-      --desconectado: #7d89a3; --semsinal: #4a5470; --pill-texto: #ffffff; --sombra: none;
+      --desconectado: #7d89a3; --semsinal: #4a5470; --almoco: #a58bd1; --pill-texto: #ffffff; --sombra: none;
     }
   }
   * { box-sizing: border-box; }
@@ -54,7 +54,7 @@
   .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--cor); flex: none; }
   .busca { flex: 1 1 220px; max-width: 320px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); }
   .s-ativo { --cor: var(--ativo); } .s-ausente { --cor: var(--ausente); } .s-presencial { --cor: var(--presencial); }
-  .s-desconectado { --cor: var(--desconectado); } .s-sem-sinal { --cor: var(--semsinal); }
+  .s-desconectado { --cor: var(--desconectado); } .s-sem-sinal { --cor: var(--semsinal); } .s-almoco { --cor: var(--almoco); }
 
   .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 14px; }
   .pc { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--sombra); }
@@ -72,7 +72,7 @@
   .s-sem-sinal.pill { color: var(--texto); }
   .barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--cartao2); }
   .barra span { background: var(--cor); }
-  .tempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+  .tempos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
   .tempos div { display: flex; flex-direction: column; min-width: 0; }
   .tempos dt { color: var(--suave); font-size: 12px; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
   .tempos dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -83,6 +83,25 @@
   details ol { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--suave); }
   .vazio { color: var(--suave); padding: 40px; text-align: center; background: var(--cartao); border: 1px dashed var(--borda); border-radius: 12px; grid-column: 1 / -1; }
   footer { color: var(--suave); font-size: 12px; text-align: center; padding: 8px 24px 24px; }
+  .justificado { color: var(--presencial); font-size: 12px; }
+  .meu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .meu section { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 16px; display: grid; gap: 12px; box-shadow: var(--sombra); }
+  .meu h2 { margin: 0; font-size: 17px; }
+  .meu form { display: grid; gap: 10px; }
+  .meu label, .campo { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }
+  .meu input:not([type=file]), .meu textarea, dialog select, .usuario select { padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); width: 100%; font: inherit; }
+  .meu textarea { min-height: 72px; resize: vertical; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .almoco { display: grid; gap: 8px; }
+  .almoco button { padding: 14px; font-size: 16px; font-weight: 600; }
+  .almoco button.voltar { background: var(--almoco); border-color: var(--almoco); color: var(--pill-texto); }
+  .pedido { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--borda); font-size: 14px; }
+  .pedido:last-child { border-bottom: 0; }
+  .pedido small { color: var(--suave); }
+  .pedido .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .situacao { font-size: 12px; font-weight: 600; }
+  .sit-aprovada { color: var(--presencial); } .sit-recusada, .sit-pendente { color: var(--ausente); }
+  .contador { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 6px; border-radius: 10px; background: var(--ausente); color: var(--pill-texto); font-size: 12px; font-weight: 700; }
 
   dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 20px; }
   #dlgFoto, #dlgRedefinir, #dlgSenha { width: min(420px, calc(100vw - 32px)); }
@@ -123,9 +142,11 @@
     <button id="diaSeguinte" aria-label="Dia seguinte">›</button>
     <button id="irHoje">Hoje</button>
   </div>
+  <button id="atalhoPendentes" hidden>Justificativas<span class="contador" id="contador"></span></button>
   <details class="menu" id="menu">
     <summary id="quem">Conta</summary>
     <div>
+      <button id="abrirPendentes" hidden>Justificativas</button>
       <button id="abrirUsuarios" hidden>Usuários</button>
       <button id="abrirSenha">Trocar senha</button>
       <button id="sair">Sair</button>
@@ -139,8 +160,39 @@
     <input class="busca" type="search" id="busca" placeholder="Buscar por nome ou PC" aria-label="Buscar por nome ou PC">
   </section>
   <section class="lista" id="lista" aria-live="polite"></section>
+  <div class="meu" id="meu" hidden>
+    <div id="meuCartao"></div>
+    <section class="almoco">
+      <h2>Almoço</h2>
+      <button id="botaoAlmoco"></button>
+      <small id="infoAlmoco"></small>
+    </section>
+    <section>
+      <h2>Justificar ausência</h2>
+      <form id="formJustificar">
+        <div class="duas">
+          <label>Dia <input type="date" name="dia" required></label>
+          <label>Minutos <input type="number" name="minutos" min="1" max="720" required></label>
+        </div>
+        <label>Motivo <textarea name="motivo" maxlength="500" required></textarea></label>
+        <label>Comprovante (foto ou print, opcional) <input type="file" name="anexo" accept="image/*"></label>
+        <p class="aviso" id="avisoJustificar"></p>
+        <div class="acoes"><button class="primario">Enviar para aprovação</button></div>
+      </form>
+    </section>
+    <section>
+      <h2>Minhas justificativas</h2>
+      <div id="minhas"></div>
+    </section>
+  </div>
 </main>
 <footer><span id="atualizado"></span> Mostra só status e tempos de uso. Não registra tela, teclas, sites nem arquivos.</footer>
+<dialog id="dlgPendentes">
+  <h2>Justificativas para aprovar</h2>
+  <div id="listaPendentes"></div>
+  <p class="aviso" id="avisoPendentes"></p>
+  <div class="acoes"><button type="button" data-fechar>Fechar</button></div>
+</dialog>
 <dialog id="dlgFoto">
   <h2 id="tituloFoto"></h2>
   <div class="avatar avatar-grande" id="previaFoto"></div>
@@ -177,21 +229,23 @@
     <label>Nome <input type="text" name="nome" maxlength="100" required></label>
     <label>Usuário <input type="text" name="usuario" autocomplete="off" maxlength="32" required></label>
     <label>Senha inicial <input type="password" name="senha" autocomplete="new-password" required></label>
-    <label class="caixa"><input type="checkbox" name="admin"> Administrador (pode gerenciar usuários)</label>
+    <label>Perfil <select name="perfil"><option value="funcionario">Funcionário (vê só o próprio dia)</option><option value="admin">Administrador (vê todos e aprova)</option></select></label>
+    <label>PC do funcionário <select name="pc" id="pcNovoUsuario"></select></label>
     <p class="aviso" id="avisoUsuario"></p>
     <div class="acoes"><button type="button" data-fechar>Fechar</button><button class="primario">Criar usuário</button></div>
   </form>
 </dialog>
 <script>
-const NOMES = { ativo: 'Ativo', ausente: 'Ausente', presencial: 'No escritório', desconectado: 'Desconectado', 'sem-sinal': 'Sem sinal' };
+const NOMES = { ativo: 'Ativo', ausente: 'Ausente', almoco: 'Almoço', presencial: 'No escritório', desconectado: 'Desconectado', 'sem-sinal': 'Sem sinal', 'fim-almoco': 'Voltou do almoço', 'fim-almoco-auto': 'Almoço encerrado automaticamente' };
 const DICAS = {
   ativo: 'Acesso remoto aberto e em uso',
   ausente: 'Acesso remoto aberto, sem uso de teclado ou mouse',
+  almoco: 'Marcou o início do almoço',
   presencial: 'Usando o PC no escritório, sem acesso remoto',
   desconectado: 'PC ligado, sem acesso remoto',
   'sem-sinal': 'PC desligado ou ninguém logado',
 };
-const ORDEM = ['ausente', 'ativo', 'presencial', 'desconectado', 'sem-sinal'];
+const ORDEM = ['ausente', 'ativo', 'almoco', 'presencial', 'desconectado', 'sem-sinal'];
 const campoDia = document.getElementById('dia');
 const campoBusca = document.getElementById('busca');
 let hoje = '';
@@ -216,6 +270,8 @@ const MENSAGENS = {
   dados: 'Preencha o nome e use de 3 a 32 letras, números, ponto, hífen ou sublinhado no usuário.',
   'proprio-usuario': 'Você não pode remover o seu próprio usuário.', 'ultimo-admin': 'Precisa existir pelo menos um administrador.',
   foto: 'Essa imagem não foi aceita. Tente outra.',
+  'pc-ocupado': 'Esse PC já está vinculado a outro usuário.', 'sem-pc': 'Peça ao administrador para vincular o seu PC.',
+  'dia-justificativa': 'Esse dia está fora do prazo para justificar.', 'dados-justificativa': 'Preencha os minutos e o motivo.',
 };
 const aoLogin = (resp) => { if (resp.status === 401) location.href = '/login'; return resp; };
 const enviar = (url, metodo, corpo = {}) => fetch(url, {
@@ -228,6 +284,8 @@ async function erroDe(resp) {
 const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 async function carregar() {
+  if (!eu.admin) return carregarMeu();
+  carregarPendentes();
   const resp = aoLogin(await fetch(`/api/painel?dia=${campoDia.value || ''}`));
   if (!resp.ok) return;
   dados = await resp.json();
@@ -311,7 +369,7 @@ function linhaDoTempo(p, dia) {
 }
 
 function cartao(p, eHoje, dia) {
-  const total = p.ativo + p.ausente + p.presencial || 1;
+  const total = p.ativo + p.ausente + p.presencial + p.almoco || 1;
   const fatia = (seg, status) => el('span', { class: `s-${status}`, style: `width:${(seg / total) * 100}%` });
   const tempo = (rotulo, seg, status) => el('div', {},
     el('dt', { class: `s-${status}` }, el('span', { class: 'ponto' }), rotulo), el('dd', {}, duracao(seg)));
@@ -323,9 +381,10 @@ function cartao(p, eHoje, dia) {
         el('div', { class: 'identidade' }, el('div', { class: 'nome', title: p.funcionario }, p.funcionario), el('div', { class: 'maquina' }, momento))),
       eHoje ? el('span', { class: `pill s-${p.status}`, title: DICAS[p.status] }, NOMES[p.status]) : ''),
     el('div', { class: 'barra', role: 'img', 'aria-label': `Ativo ${duracao(p.ativo)}, ausente ${duracao(p.ausente)}, no escritório ${duracao(p.presencial)}` },
-      fatia(p.ativo, 'ativo'), fatia(p.ausente, 'ausente'), fatia(p.presencial, 'presencial')),
+      fatia(p.ativo, 'ativo'), fatia(p.ausente, 'ausente'), fatia(p.presencial, 'presencial'), fatia(p.almoco, 'almoco')),
     el('dl', { class: 'tempos' },
-      tempo('Ativo', p.ativo, 'ativo'), tempo('Ausente', p.ausente, 'ausente'), tempo('Escritório', p.presencial, 'presencial')),
+      tempo('Ativo', p.ativo, 'ativo'), tempo('Ausente', p.ausente, 'ausente'), tempo('Escritório', p.presencial, 'presencial'), tempo('Almoço', p.almoco, 'almoco')),
+    p.justificado ? el('div', { class: 'justificado' }, `${duracao(p.justificado)} de ausência justificada`) : '',
     el('div', { class: 'pe' },
       el('span', { title: `${p.pc}: primeiro e último acesso remoto` }, `${eHoje ? `${p.pc} · ` : ''}Remoto: ${hora(p.primeiraConexao)} – ${hora(p.ultimaConexao)}`),
       linhaDoTempo(p, dia)));
@@ -344,6 +403,109 @@ function abrirFoto(p) {
   document.getElementById('previaFoto').replaceChildren(conteudoAvatar(p));
   document.getElementById('removerFoto').hidden = !p.foto;
   dlgFoto.showModal();
+}
+
+// comprovante: reduz para ate 1600px aqui mesmo, antes de enviar
+async function reduzirComprovante(arquivo) {
+  const imagem = await createImageBitmap(arquivo);
+  const escala = Math.min(1, 1600 / Math.max(imagem.width, imagem.height));
+  const tela = document.createElement('canvas');
+  tela.width = Math.round(imagem.width * escala);
+  tela.height = Math.round(imagem.height * escala);
+  const pincel = tela.getContext('2d');
+  pincel.fillStyle = '#fff';
+  pincel.fillRect(0, 0, tela.width, tela.height);
+  pincel.drawImage(imagem, 0, 0, tela.width, tela.height);
+  imagem.close();
+  return tela.toDataURL('image/jpeg', 0.8);
+}
+
+const SITUACOES = { pendente: 'Aguardando aprovação', aprovada: 'Aprovada', recusada: 'Recusada' };
+const dataCurta = (dia) => dia.split('-').reverse().slice(0, 2).join('/');
+const avisoJustificar = document.getElementById('avisoJustificar');
+const formJustificar = document.getElementById('formJustificar');
+const botaoAlmoco = document.getElementById('botaoAlmoco');
+let almocando = false;
+
+async function carregarMeu() {
+  const resp = aoLogin(await fetch('/api/meu'));
+  if (!resp.ok) return;
+  const meu = await resp.json();
+  hoje = meu.hoje;
+  almocando = Boolean(meu.almocando);
+  const campoDiaJust = formJustificar.elements.dia;
+  campoDiaJust.max = meu.hoje;
+  const limite = new Date(`${meu.hoje}T12:00:00Z`);
+  limite.setUTCDate(limite.getUTCDate() - eu.diasJustificar);
+  campoDiaJust.min = limite.toISOString().slice(0, 10);
+  if (!campoDiaJust.value) campoDiaJust.value = meu.hoje;
+  document.getElementById('meuCartao').replaceChildren(meu.pc
+    ? cartao(meu.pc, true, meu.dia)
+    : el('div', { class: 'vazio' }, eu.pc ? 'Seu PC ainda não enviou sinal hoje.' : 'Peça ao administrador para vincular o seu PC.'));
+  botaoAlmoco.textContent = almocando ? 'Voltar do almoço' : 'Sair para o almoço';
+  botaoAlmoco.className = almocando ? 'voltar' : 'primario';
+  botaoAlmoco.disabled = !eu.pc;
+  document.getElementById('infoAlmoco').textContent = meu.pc && meu.pc.almoco ? `Hoje: ${duracao(meu.pc.almoco)} de almoço.` : '';
+  document.getElementById('minhas').replaceChildren(...(meu.justificativas.length
+    ? meu.justificativas.map((j) => el('div', { class: 'pedido' },
+        el('div', { class: 'linha' }, el('b', {}, `${dataCurta(j.dia)} · ${duracao(j.minutos * 60)}`), el('span', { class: `situacao sit-${j.situacao}` }, SITUACOES[j.situacao])),
+        j.motivo,
+        j.observacao ? el('small', {}, `${j.revisor}: ${j.observacao}`) : ''))
+    : [el('small', {}, 'Nenhuma justificativa enviada.')]));
+}
+
+botaoAlmoco.addEventListener('click', async () => {
+  botaoAlmoco.disabled = true;
+  await enviar('/api/almoco', 'POST', { iniciar: !almocando });
+  carregarMeu();
+});
+
+formJustificar.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const campos = new FormData(formJustificar);
+  const arquivo = campos.get('anexo');
+  try {
+    const anexo = arquivo && arquivo.size ? await reduzirComprovante(arquivo) : undefined;
+    const r = await enviar('/api/justificativas', 'POST', {
+      dia: campos.get('dia'), minutos: Number(campos.get('minutos')), motivo: campos.get('motivo'), anexo,
+    });
+    if (!r.ok) { avisoJustificar.textContent = await erroDe(r); return; }
+    formJustificar.reset();
+    avisoJustificar.textContent = 'Enviada para aprovação.';
+    carregarMeu();
+  } catch {
+    avisoJustificar.textContent = 'Não consegui abrir esse arquivo. Envie uma imagem JPG ou PNG.';
+  }
+});
+
+const avisoPendentes = document.getElementById('avisoPendentes');
+
+async function carregarPendentes() {
+  const resp = aoLogin(await fetch('/api/justificativas'));
+  if (!resp.ok) return;
+  const { justificativas } = await resp.json();
+  document.getElementById('contador').textContent = justificativas.length;
+  document.getElementById('atalhoPendentes').hidden = !justificativas.length;
+  document.getElementById('listaPendentes').replaceChildren(...(justificativas.length
+    ? justificativas.map((j) => {
+        const decidir = (aprovada) => async () => {
+          const observacao = aprovada ? '' : (prompt('Motivo da recusa (opcional):') ?? '');
+          const r = await enviar(`/api/justificativas/${j.id}/decisao`, 'POST', { aprovada, observacao });
+          avisoPendentes.textContent = r.ok ? '' : await erroDe(r);
+          await carregarPendentes();
+          carregar();
+        };
+        const aprovar = el('button', { type: 'button', class: 'primario' }, 'Aprovar');
+        const recusar = el('button', { type: 'button' }, 'Recusar');
+        aprovar.addEventListener('click', decidir(true));
+        recusar.addEventListener('click', decidir(false));
+        return el('div', { class: 'pedido' },
+          el('div', { class: 'linha' }, el('b', {}, j.autor), el('small', {}, `${j.pc} · ${dataCurta(j.dia)} · ${duracao(j.minutos * 60)}`)),
+          j.motivo,
+          j.temAnexo ? el('a', { href: `/api/justificativas/${j.id}/anexo`, target: '_blank', rel: 'noopener' }, 'Ver comprovante') : '',
+          el('div', { class: 'acoes' }, recusar, aprovar));
+      })
+    : [el('p', {}, 'Nenhuma justificativa aguardando.')]));
 }
 
 // recorta o centro e reduz para 256x256 aqui mesmo, antes de enviar
@@ -389,6 +551,13 @@ const avisoRedefinir = document.getElementById('avisoRedefinir');
 const menu = document.getElementById('menu');
 let usuarioAlvo = null;
 
+function opcoesDePc(atual) {
+  const pcs = el('select', { 'aria-label': 'PC vinculado' }, el('option', { value: '' }, 'Sem PC'));
+  for (const p of dados ? dados.pcs : []) pcs.append(el('option', { value: p.pc }, `${p.pc} · ${p.funcionario}`));
+  pcs.value = atual || '';
+  return pcs;
+}
+
 async function carregarUsuarios() {
   const resp = aoLogin(await fetch('/api/usuarios'));
   if (!resp.ok) return;
@@ -409,9 +578,15 @@ async function carregarUsuarios() {
       avisoUsuario.textContent = r.ok ? '' : await erroDe(r);
       carregarUsuarios();
     });
+    const pcs = opcoesDePc(u.pc);
+    pcs.addEventListener('change', async () => {
+      const r = await enviar(`/api/usuarios/${u.id}/pc`, 'POST', { pc: pcs.value || null });
+      avisoUsuario.textContent = r.ok ? `PC de ${u.nome} atualizado.` : await erroDe(r);
+      carregarUsuarios();
+    });
     return el('div', { class: 'usuario' },
-      el('div', {}, u.nome, el('small', {}, `${u.usuario}${u.admin ? ' · administrador' : ''}`)),
-      el('div', { class: 'acoes' }, redefinir, u.usuario === eu.usuario ? '' : remover));
+      el('div', {}, u.nome, el('small', {}, `${u.usuario} · ${u.admin ? 'administrador' : 'funcionário'}`)),
+      el('div', { class: 'acoes' }, u.admin ? '' : pcs, redefinir, u.usuario === eu.usuario ? '' : remover));
   }));
 }
 
@@ -423,9 +598,20 @@ document.getElementById('abrirSenha').addEventListener('click', () => {
   avisoSenha.textContent = `Mínimo de ${eu.senhaMinima} caracteres.`;
   dlgSenha.showModal();
 });
+function abrirPendentes() {
+  menu.open = false;
+  avisoPendentes.textContent = '';
+  carregarPendentes();
+  document.getElementById('dlgPendentes').showModal();
+}
+document.getElementById('abrirPendentes').addEventListener('click', abrirPendentes);
+document.getElementById('atalhoPendentes').addEventListener('click', abrirPendentes);
 document.getElementById('abrirUsuarios').addEventListener('click', () => {
   menu.open = false;
   formUsuario.reset();
+  const pcNovo = document.getElementById('pcNovoUsuario');
+  pcNovo.replaceChildren(...opcoesDePc('').children);
+  pcNovo.value = '';
   avisoUsuario.textContent = `Senha com no mínimo ${eu.senhaMinima} caracteres.`;
   carregarUsuarios();
   dlgUsuarios.showModal();
@@ -451,7 +637,7 @@ formUsuario.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const campos = new FormData(formUsuario);
   const r = await enviar('/api/usuarios', 'POST', {
-    nome: campos.get('nome'), usuario: campos.get('usuario'), senha: campos.get('senha'), admin: campos.get('admin') === 'on',
+    nome: campos.get('nome'), usuario: campos.get('usuario'), senha: campos.get('senha'), admin: campos.get('perfil') === 'admin', pc: campos.get('pc') || null,
   });
   if (r.ok) { formUsuario.reset(); avisoUsuario.textContent = 'Usuário criado.'; carregarUsuarios(); } else avisoUsuario.textContent = await erroDe(r);
 });
@@ -470,7 +656,13 @@ async function iniciar() {
   eu = await resp.json();
   document.getElementById('quem').textContent = eu.nome;
   document.getElementById('abrirUsuarios').hidden = !eu.admin;
+  document.getElementById('abrirPendentes').hidden = !eu.admin;
   document.getElementById('avisoDemo').hidden = !eu.demo;
+  // o funcionario ve so o proprio dia
+  document.getElementById('meu').hidden = eu.admin;
+  document.querySelector('.ferramentas').hidden = !eu.admin;
+  document.getElementById('lista').hidden = !eu.admin;
+  document.querySelector('.dias').hidden = !eu.admin;
 }
 
 campoDia.addEventListener('change', carregar);
@@ -479,7 +671,7 @@ document.getElementById('diaAnterior').addEventListener('click', () => mudarDia(
 document.getElementById('diaSeguinte').addEventListener('click', () => mudarDia(1));
 document.getElementById('irHoje').addEventListener('click', () => { campoDia.value = hoje; carregar(); });
 iniciar().then(carregar);
-setInterval(() => { if (!campoDia.value || campoDia.value === hoje) carregar(); }, 30000);
+setInterval(() => { if (!eu.admin || !campoDia.value || campoDia.value === hoje) carregar(); }, 30000);
 </script>
 </body>
 </html>
