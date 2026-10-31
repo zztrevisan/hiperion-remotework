@@ -1,0 +1,11 @@
+{
+  "name": "hiperion-remotework-monitor",
+  "version": "0.1.0",
+  "description": "Painel de atividade do Hiperion RemoteWork",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

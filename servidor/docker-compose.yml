@@ -1,0 +1,44 @@
+# Servidor do Hiperion RemoteWork
+# hbbs = servidor de ID / hbbr = relay (RustDesk Server OSS). A chave e gerada em ./data na primeira subida.
+# monitor + caddy = painel de atividade com HTTPS (precisa do .env, veja .env.exemplo).
+services:
+  hbbs:
+    container_name: hbbs
+    image: rustdesk/rustdesk-server:latest   # fixe uma versao (ex.: 1.1.14) quando estiver estavel
+    command: hbbs
+    volumes:
+      - ./data:/root
+    network_mode: host
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    container_name: hbbr
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr
+    volumes:
+      - ./data:/root
+    network_mode: host
+    restart: unless-stopped
+
+  monitor:
+    container_name: monitor
+    build: ./monitor
+    env_file: .env
+    volumes:
+      - ./monitor-dados:/dados
+    network_mode: host
+    restart: unless-stopped
+
+  caddy:
+    container_name: caddy
+    image: caddy:2.8.4
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-dados:/data
+    network_mode: host
+    depends_on:
+      - monitor
+    restart: unless-stopped

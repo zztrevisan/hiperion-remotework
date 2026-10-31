@@ -2627,7 +2627,7 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Hiperion RemoteWork - Hiperion Assessoria Contábil\nBaseado no RustDesk. Copyright © Purslane Tech Pte. Ltd.\n$license',
+                            'Hiperion RemoteWork - Copyright © 2026 Guilherme Trevisan\nBaseado no RustDesk. Copyright © Purslane Tech Pte. Ltd.\n$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                         ],

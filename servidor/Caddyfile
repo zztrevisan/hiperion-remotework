@@ -1,0 +1,4 @@
+# HTTPS automatico (Let's Encrypt) para o painel de atividade
+{$DOMINIO_PAINEL} {
+	reverse_proxy 127.0.0.1:8080
+}
