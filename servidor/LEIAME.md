@@ -1,6 +1,24 @@
 # Servidor
 
-Funciona em qualquer Linux com Docker: uma VPS ou uma máquina da empresa.
+O plano é rodar numa máquina **Windows**, sem Docker. Em Linux, use o Docker (seção no fim).
+
+## Windows
+
+A máquina precisa ficar sempre ligada, com IP fixo ou DDNS, e sem suspender.
+
+1. Instale o Node.js 24: `winget install OpenJS.NodeJS.LTS`.
+2. Num PowerShell como administrador, rode `.\instalar-servidor-windows.ps1`. Na primeira vez ele cria `C:\HiperionServidor\.env` e para.
+3. Preencha o `.env` e rode de novo. Com domínio, use `-Dominio painel.hiperion.com.br` para ativar o HTTPS. Sem domínio, o painel fica só na própria máquina, na porta 8080.
+4. Copie a chave pública mostrada no fim para `$ChaveServidor` no `config.ps1`.
+5. No roteador, redirecione para essa máquina as portas da tabela abaixo. Com domínio, inclua 80 e 443/TCP.
+
+Hbbs, hbbr, painel e Caddy sobem como tarefas agendadas com o Windows, mesmo sem ninguém logado. Para conferir, abra o Agendador de Tarefas e procure por "Hiperion".
+
+## Teste na Vercel
+
+A pasta `monitor` também sobe na Vercel, para testar a tela. Rode lá `vercel deploy --prod`, com `MONITOR_SEGREDO`, `PAINEL_SENHA` e `DEMO=1` nas variáveis do projeto.
+
+A Vercel não tem disco: o banco fica em `/tmp` e some quando a função reinicia. Por isso, usuários e fotos não ficam guardados, e o `DEMO=1` mostra PCs de exemplo. Não serve para produção nem para receber os agentes.
 
 ## Portas que precisam estar abertas para a internet
 
@@ -12,10 +30,10 @@ Funciona em qualquer Linux com Docker: uma VPS ou uma máquina da empresa.
 
 > As portas 21118/21119 só servem para o cliente web, não precisa abrir.
 
-- **VPS:** libere no firewall do painel (na Oracle Cloud fica em *Security List*) **e** no `ufw`.
+- **VPS:** libere no firewall do provedor **e** no firewall da máquina.
 - **Servidor da empresa:** faça o redirecionamento dessas portas no roteador e use IP fixo ou DDNS.
 
-## Subindo
+## Linux com Docker
 
 ```bash
 sudo ufw allow 21115:21117/tcp

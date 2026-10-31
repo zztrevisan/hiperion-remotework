@@ -15,7 +15,9 @@ const SENHA = process.env.PAINEL_SENHA;                 // so e lida enquanto na
 const MINUTOS_AUSENTE = Number(process.env.MINUTOS_AUSENTE || 10);
 const IPS_PERMITIDOS = (process.env.IPS_PERMITIDOS || '').split(',').map(s => s.trim()).filter(Boolean);
 const FUSO = process.env.FUSO || 'America/Sao_Paulo';
-const BANCO = process.env.BANCO || './dados/monitor.db';
+const NA_VERCEL = Boolean(process.env.VERCEL);          // sem disco: o banco em /tmp some quando a funcao reinicia
+const DEMO = process.env.DEMO === '1';                 // preenche com PCs de exemplo, so para teste
+const BANCO = process.env.BANCO || (NA_VERCEL ? '/tmp/monitor.db' : './dados/monitor.db');
 
 const SEM_SINAL_SEG = 180;   // sem sinal por 3 min = PC desligado ou ninguem logado
 const MAX_CREDITO_SEG = 120; // um sinal atrasado nunca conta mais de 2 min
@@ -104,6 +106,7 @@ const sql = {
   eventosDia: db.prepare('SELECT ts, status FROM eventos WHERE pc = ? AND ts >= ? AND ts < ? ORDER BY ts'),
   usuarios: db.prepare('SELECT id, usuario, nome, admin FROM usuarios ORDER BY nome'),
   contarUsuarios: db.prepare('SELECT COUNT(*) AS n FROM usuarios'),
+  contarPcs: db.prepare('SELECT COUNT(*) AS n FROM pcs'),
   contarAdmins: db.prepare('SELECT COUNT(*) AS n FROM usuarios WHERE admin = 1'),
   usuarioPorNome: db.prepare('SELECT * FROM usuarios WHERE usuario = ?'),
   usuarioPorId: db.prepare('SELECT * FROM usuarios WHERE id = ?'),
@@ -155,6 +158,26 @@ if (sql.contarUsuarios.get().n === 0) {
 // usuario inexistente gasta o mesmo tempo que senha errada
 const HASH_FALSO = await hashSenha(randomBytes(16).toString('hex'));
 
+// PCs de exemplo para testar o painel sem agentes
+function preencherDemo() {
+  if (sql.contarPcs.get().n) return;
+  const ts = agora();
+  const dia = diaDe(ts);
+  const status = ['ativo', 'ativo', 'ativo', 'ausente', 'presencial', 'ativo', 'desconectado', 'ativo'];
+  for (let i = 1; i <= 24; i++) {
+    const atual = status[i % status.length];
+    const pc = `PC-${String(i).padStart(2, '0')}`;
+    sql.salvarPc.run(pc, `Funcionário ${i}`, atual, atual === 'ausente' ? 900 : 20, ts, ts - (i * 7 % 180 + 5) * 60);
+    sql.garantirDia.run(pc, dia);
+    sql.somar.ativo.run((i * 13 % 300 + 30) * 60, pc, dia);
+    sql.somar.ausente.run((i * 5 % 45) * 60, pc, dia);
+    sql.somar.presencial.run((i % 4 === 0 ? 120 : 0) * 60, pc, dia);
+    if (atual !== 'presencial' && atual !== 'desconectado') sql.conexao.run(ts - 4 * 3600, ts - 60, pc, dia);
+    sql.evento.run(pc, ts - 4 * 3600, 'ativo');
+    sql.evento.run(pc, ts - 60 * 60, atual);
+  }
+}
+
 function classificar(conectado, ocioso) {
   const usando = ocioso < MINUTOS_AUSENTE * 60;
   if (conectado) return usando ? 'ativo' : 'ausente';
@@ -187,11 +210,12 @@ function registrarSinal({ pc, funcionario, conectado, ocioso }) {
 
 function painel(dia) {
   const ts = agora();
+  const parado = (p) => !DEMO && ts - p.ultimo_sinal > SEM_SINAL_SEG;
   return sql.todos.all(dia).map((p) => ({
     pc: p.pc,
     funcionario: p.funcionario,
-    status: dia === diaDe(ts) && ts - p.ultimo_sinal > SEM_SINAL_SEG ? 'sem-sinal' : p.status,
-    desde: ts - p.ultimo_sinal > SEM_SINAL_SEG ? p.ultimo_sinal : p.desde,
+    status: dia === diaDe(ts) && parado(p) ? 'sem-sinal' : p.status,
+    desde: parado(p) ? p.ultimo_sinal : p.desde,
     ultimoSinal: p.ultimo_sinal,
     ativo: p.ativo || 0,
     ausente: p.ausente || 0,
@@ -283,6 +307,7 @@ function decodificarFoto(dados) {
 const senhaInvalida = (senha) => typeof senha !== 'string' || senha.length < SENHA_MINIMA || senha.length > 200;
 
 function ipDe(req) {
+  if (NA_VERCEL) return (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   const direto = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
   // atras do Caddy na mesma maquina: o IP real e o ultimo que o proxy acrescentou
   if ((direto === '127.0.0.1' || direto === '::1') && req.headers['x-forwarded-for']) {
@@ -298,7 +323,7 @@ const IMAGENS = Object.fromEntries(['icone.png', 'marca.png', 'marca-branco.png'
   .map((nome) => [`/${nome}`, readFileSync(new URL(`./public/${nome}`, import.meta.url))]));
 const DIA_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
 
-const servidor = http.createServer(async (req, res) => {
+export async function tratar(req, res) {
   const url = new URL(req.url, 'http://local');
   try {
     if (req.method === 'POST' && url.pathname === '/api/sinal') {
@@ -360,7 +385,7 @@ const servidor = http.createServer(async (req, res) => {
       return responder(res, 200, { ok: true });
     }
     if (req.method === 'GET' && url.pathname === '/api/eu') {
-      return responder(res, 200, { usuario: sessao.usuario, nome: sessao.nome, admin: Boolean(sessao.admin), senhaMinima: SENHA_MINIMA });
+      return responder(res, 200, { usuario: sessao.usuario, nome: sessao.nome, admin: Boolean(sessao.admin), senhaMinima: SENHA_MINIMA, demo: DEMO });
     }
     if (req.method === 'POST' && url.pathname === '/api/senha') {
       const corpo = await lerJson(req);
@@ -446,6 +471,9 @@ const servidor = http.createServer(async (req, res) => {
     console.error(erro);
     return responder(res, 400, { erro: 'requisicao invalida' });
   }
-});
+}
 
-servidor.listen(PORTA, ENDERECO, () => console.log(`Painel de atividade em ${ENDERECO}:${PORTA}`));
+if (DEMO) preencherDemo();
+if (!NA_VERCEL) {
+  http.createServer(tratar).listen(PORTA, ENDERECO, () => console.log(`Painel de atividade em ${ENDERECO}:${PORTA}`));
+}

@@ -45,6 +45,7 @@
   .menu div button:hover { background: var(--cartao2); }
 
   main { padding: 20px 24px; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .demo { margin: 0; padding: 10px 14px; border: 1px solid var(--ausente); border-radius: 10px; color: var(--ausente); font-size: 13px; }
   .ferramentas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
   .filtros { display: flex; flex-wrap: wrap; gap: 8px; }
   .filtro { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 12px; box-shadow: var(--sombra); }
@@ -132,6 +133,7 @@
   </details>
 </header>
 <main>
+  <p class="demo" id="avisoDemo" hidden>Ambiente de teste com dados de exemplo. Usuários, fotos e alterações podem sumir sem aviso quando o servidor reiniciar.</p>
   <section class="ferramentas" aria-label="Filtros">
     <div class="filtros" id="filtros"></div>
     <input class="busca" type="search" id="busca" placeholder="Buscar por nome ou PC" aria-label="Buscar por nome ou PC">
@@ -468,6 +470,7 @@ async function iniciar() {
   eu = await resp.json();
   document.getElementById('quem').textContent = eu.nome;
   document.getElementById('abrirUsuarios').hidden = !eu.admin;
+  document.getElementById('avisoDemo').hidden = !eu.demo;
 }
 
 campoDia.addEventListener('change', carregar);
