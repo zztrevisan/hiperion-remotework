@@ -133,6 +133,11 @@ const sql = {
   salvarFoto: db.prepare(`INSERT INTO fotos (pc, dados, atualizado) VALUES (?, ?, ?)
     ON CONFLICT (pc) DO UPDATE SET dados = excluded.dados, atualizado = excluded.atualizado`),
   removerFoto: db.prepare('DELETE FROM fotos WHERE pc = ?'),
+  relatorioDias: db.prepare(`SELECT p.pc, p.funcionario, SUM(d.ativo) AS ativo, SUM(d.ausente) AS ausente,
+      SUM(d.presencial) AS presencial, SUM(d.primeira_conexao IS NOT NULL OR d.ativo + d.ausente > 0) AS dias_remotos
+    FROM pcs p JOIN dias d ON d.pc = p.pc WHERE d.dia >= ? AND d.dia <= ? GROUP BY p.pc`),
+  relatorioJustificativas: db.prepare(`SELECT pc, situacao, COUNT(*) AS n, SUM(minutos) AS minutos
+    FROM justificativas WHERE dia >= ? AND dia <= ? GROUP BY pc, situacao`),
   eventosDia: db.prepare('SELECT ts, status FROM eventos WHERE pc = ? AND ts >= ? AND ts < ? ORDER BY ts'),
   usuarios: db.prepare('SELECT id, usuario, nome, admin, pc FROM usuarios ORDER BY nome'),
   contarUsuarios: db.prepare('SELECT COUNT(*) AS n FROM usuarios'),
@@ -223,6 +228,26 @@ async function preencherDemo() {
     if (atual !== 'presencial' && atual !== 'desconectado') sql.conexao.run(ts - 4 * 3600, ts - 60, pc, dia);
     sql.evento.run(pc, ts - 4 * 3600, 'ativo');
     sql.evento.run(pc, ts - 60 * 60, atual);
+  }
+  for (let atras = 1; atras <= 21; atras++) {
+    const data = new Date((ts - atras * 86400) * 1000);
+    if ([0, 6].includes(data.getUTCDay())) continue;
+    const outroDia = diaDe(ts - atras * 86400);
+    for (let i = 1; i <= 24; i++) {
+      const pc = `PC-${String(i).padStart(2, '0')}`;
+      if ((i + atras) % 9 === 0) continue; // falta de vez em quando
+      sql.garantirDia.run(pc, outroDia);
+      sql.somar.ativo.run(((i * 17 + atras * 31) % 120 + 360) * 60, pc, outroDia);
+      sql.somar.ausente.run(((i * 7 + atras * 11) % 50) * 60, pc, outroDia);
+      sql.somar.presencial.run((i % 5 === 0 ? 90 : 0) * 60, pc, outroDia);
+      const almoco = ts - atras * 86400 - 5 * 3600;
+      sql.abrirPausa.run(pc, almoco);
+      sql.fecharPausa.run(almoco + ((i + atras) % 30 + 45) * 60, db.prepare('SELECT last_insert_rowid() AS id').get().id);
+    }
+    if (atras % 4 === 0) {
+      sql.criarJustificativa.run('PC-03', null, 'Funcionário 3', outroDia, 40, 'Queda de energia em casa.', null, ts - atras * 86400);
+      sql.decidir.run('aprovada', null, 'Administrador', db.prepare('SELECT last_insert_rowid() AS id').get().id);
+    }
   }
   sql.abrirPausa.run('PC-04', ts - 20 * 60);
   sql.criarJustificativa.run('PC-02', null, 'Funcionário 2', dia, 30, 'Consulta médica no fim da manhã.', null, ts - 3600);
@@ -403,10 +428,53 @@ function ipDe(req) {
 
 const HTML = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
 const HTML_LOGIN = readFileSync(new URL('./public/login.html', import.meta.url), 'utf8');
+const HTML_RELATORIO = readFileSync(new URL('./public/relatorio.html', import.meta.url), 'utf8');
 // artes da marca: publicas, para aparecerem tambem na tela de login
 const IMAGENS = Object.fromEntries(['icone.png', 'marca.png', 'marca-branco.png']
   .map((nome) => [`/${nome}`, readFileSync(new URL(`./public/${nome}`, import.meta.url))]));
 const DIA_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
+const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+// totais do mes por funcionario: tempos em segundos
+function relatorio(mes) {
+  const ultimoDia = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
+  const [de, ate] = [`${mes}-01`, `${mes}-${String(ultimoDia).padStart(2, '0')}`];
+  const linhas = new Map(sql.relatorioDias.all(de, ate).map((r) => [r.pc, {
+    pc: r.pc, funcionario: r.funcionario, diasRemotos: r.dias_remotos, ativo: r.ativo, ausente: r.ausente,
+    presencial: r.presencial, almoco: 0, justificado: 0, aprovadas: 0, pendentes: 0, recusadas: 0,
+  }]));
+  const ts = agora();
+  const [inicio] = limitesDoDia(de);
+  const [, fim] = limitesDoDia(ate);
+  for (const a of sql.pausasPeriodo.all(inicio, fim)) {
+    const linha = linhas.get(a.pc);
+    const dia = diaDe(a.inicio);
+    if (linha && dia >= de && dia <= ate) linha.almoco += (a.fim || ts) - a.inicio;
+  }
+  const contagem = { aprovada: 'aprovadas', pendente: 'pendentes', recusada: 'recusadas' };
+  for (const j of sql.relatorioJustificativas.all(de, ate)) {
+    const linha = linhas.get(j.pc);
+    if (!linha) continue;
+    linha[contagem[j.situacao]] = j.n;
+    if (j.situacao === 'aprovada') linha.justificado = j.minutos * 60;
+  }
+  return [...linhas.values()].sort((a, b) => a.funcionario.localeCompare(b.funcionario, 'pt-BR', { numeric: true }));
+}
+
+// planilha para o Excel em portugues: ponto e virgula, virgula decimal e BOM para os acentos
+function relatorioCsv(mes) {
+  const horas = (seg) => (seg / 3600).toFixed(2).replace('.', ',');
+  // texto que comeca com = + - @ viraria formula no Excel
+  const celula = (texto) => {
+    const t = String(texto).replace(/^([=+\-@\t\r])/, "'$1");
+    return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const cabecalho = ['Funcionário', 'PC', 'Dias com acesso remoto', 'Ativo (h)', 'Ausente (h)', 'Ausência justificada (h)',
+    'No escritório (h)', 'Almoço (h)', 'Justificativas aprovadas', 'Justificativas pendentes', 'Justificativas recusadas'];
+  const linhas = relatorio(mes).map((r) => [celula(r.funcionario), celula(r.pc), r.diasRemotos, horas(r.ativo), horas(r.ausente),
+    horas(r.justificado), horas(r.presencial), horas(r.almoco), r.aprovadas, r.pendentes, r.recusadas].join(';'));
+  return '\ufeff' + [cabecalho.join(';'), ...linhas].join('\r\n') + '\r\n';
+}
 
 export async function tratar(req, res) {
   const url = new URL(req.url, 'http://local');
@@ -606,6 +674,20 @@ export async function tratar(req, res) {
       return responder(res, 404, { erro: 'nao encontrado' });
     }
     if (req.method === 'GET' && url.pathname === '/') return responder(res, 200, HTML, 'text/html; charset=utf-8');
+    if (req.method === 'GET' && ['/relatorio', '/api/relatorio', '/api/relatorio.csv'].includes(url.pathname)) {
+      if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
+      if (url.pathname === '/relatorio') return responder(res, 200, HTML_RELATORIO, 'text/html; charset=utf-8');
+      const mes = url.searchParams.get('mes') || diaDe(agora()).slice(0, 7);
+      if (!MES_VALIDO.test(mes)) return responder(res, 400, { erro: 'mes' });
+      if (url.pathname === '/api/relatorio') {
+        return responder(res, 200, { mes, geradoEm: agora(), geradoPor: sessao.nome, minutosAusente: MINUTOS_AUSENTE, linhas: relatorio(mes) });
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': `attachment; filename="relatorio-${mes}.csv"`,
+      });
+      return res.end(relatorioCsv(mes));
+    }
     if (req.method === 'GET' && url.pathname === '/api/painel') {
       if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
       const dia = url.searchParams.get('dia') || diaDe(agora());

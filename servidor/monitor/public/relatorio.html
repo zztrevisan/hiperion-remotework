@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório Mensal</title>
+<link rel="icon" type="image/png" href="/icone.png">
+<style>
+  :root { color-scheme: light; --fundo: #f3f5f9; --cartao: #ffffff; --borda: #dde3ec; --texto: #16213b; --suave: #5b6680; --marca: #2b6aa3; --ausente: #b5651d; --presencial: #2f7d6d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .marca { display: flex; align-items: center; gap: 10px; }
+  .marca img { height: 40px; }
+  h1 { margin: 0; font-size: 20px; }
+  .sub { color: var(--suave); margin: 2px 0 0; }
+  .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input, button, a.botao { font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 7px 12px; text-decoration: none; cursor: pointer; }
+  .primario { background: var(--marca) !important; border-color: var(--marca) !important; color: #fff !important; font-weight: 600; }
+  .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .resumo div { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; }
+  .resumo b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .resumo small { color: var(--suave); }
+  .tabela { overflow-x: auto; background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--borda); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--suave); font-weight: 600; background: var(--fundo); position: sticky; top: 0; }
+  td small { display: block; color: var(--suave); font-size: 12px; }
+  tfoot td { font-weight: 700; border-bottom: 0; }
+  .pendente { color: var(--ausente); font-weight: 600; }
+  .vazio { text-align: center; color: var(--suave); padding: 32px; }
+  .nota { color: var(--suave); font-size: 12px; margin: 0; }
+  @media print {
+    body { background: #fff; font-size: 11px; }
+    main { padding: 0; max-width: none; }
+    .controles { display: none; }
+    .tabela { overflow: visible; border: 0; }
+    th { position: static; }
+    th, td { padding: 5px 6px; }
+    @page { size: A4 landscape; margin: 12mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="marca">
+      <img src="/marca.png" alt="Hiperion RemoteWork">
+      <div>
+        <h1 id="titulo">Relatório mensal</h1>
+        <p class="sub" id="gerado"></p>
+      </div>
+    </div>
+    <div class="controles">
+      <input type="month" id="mes" aria-label="Mês">
+      <a class="botao" id="baixar" href="#">Baixar planilha</a>
+      <button class="primario" id="imprimir">Imprimir ou salvar PDF</button>
+    </div>
+  </header>
+  <section class="resumo" id="resumo"></section>
+  <div class="tabela">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Funcionário</th><th scope="col">Dias remotos</th><th scope="col">Ativo</th><th scope="col">Ausente</th>
+          <th scope="col">Justificado</th><th scope="col">No escritório</th><th scope="col">Almoço</th>
+          <th scope="col">Média de almoço</th><th scope="col">Justificativas</th>
+        </tr>
+      </thead>
+      <tbody id="linhas"></tbody>
+      <tfoot id="total"></tfoot>
+    </table>
+  </div>
+  <p class="nota" id="nota"></p>
+</main>
+<script>
+const campoMes = document.getElementById('mes');
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const horas = (seg) => {
+  const m = Math.round(seg / 60);
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+};
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? (e.className = v) : e.setAttribute(k, v);
+  for (const f of filhos) e.append(f);
+  return e;
+}
+const nomeDoMes = (mes) => `${MESES[Number(mes.slice(5, 7)) - 1]} de ${mes.slice(0, 4)}`;
+
+async function carregar() {
+  const resp = await fetch(`/api/relatorio?mes=${campoMes.value || ''}`);
+  if (resp.status === 401) { location.href = '/login'; return; }
+  if (!resp.ok) return;
+  const dados = await resp.json();
+  campoMes.value = dados.mes;
+  document.title = `Relatório ${dados.mes}`;
+  document.getElementById('titulo').textContent = `Relatório de ${nomeDoMes(dados.mes)}`;
+  document.getElementById('gerado').textContent =
+    `Gerado em ${new Date(dados.geradoEm * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} por ${dados.geradoPor}`;
+  document.getElementById('baixar').href = `/api/relatorio.csv?mes=${dados.mes}`;
+
+  const soma = (campo) => dados.linhas.reduce((t, l) => t + l[campo], 0);
+  const pendentes = soma('pendentes');
+  document.getElementById('resumo').replaceChildren(
+    el('div', {}, el('b', {}, String(dados.linhas.length)), el('small', {}, 'Funcionários no mês')),
+    el('div', {}, el('b', {}, horas(soma('ativo'))), el('small', {}, 'Ativo remoto, somado')),
+    el('div', {}, el('b', {}, horas(soma('ausente'))), el('small', {}, 'Ausente, somado')),
+    el('div', {}, el('b', {}, horas(soma('justificado'))), el('small', {}, 'Ausência justificada')),
+    el('div', {}, el('b', {}, String(pendentes)), el('small', {}, 'Justificativas pendentes')));
+
+  const corpo = document.getElementById('linhas');
+  if (!dados.linhas.length) {
+    corpo.replaceChildren(el('tr', {}, el('td', { colspan: '9', class: 'vazio' }, 'Nenhuma atividade registrada neste mês.')));
+    document.getElementById('total').replaceChildren();
+  } else {
+    corpo.replaceChildren(...dados.linhas.map((l) => el('tr', {},
+      el('td', {}, l.funcionario, el('small', {}, l.pc)),
+      el('td', {}, String(l.diasRemotos)),
+      el('td', {}, horas(l.ativo)),
+      el('td', {}, horas(l.ausente)),
+      el('td', {}, horas(l.justificado)),
+      el('td', {}, horas(l.presencial)),
+      el('td', {}, horas(l.almoco)),
+      el('td', {}, l.diasRemotos ? horas(l.almoco / l.diasRemotos) : '—'),
+      el('td', {}, `${l.aprovadas} aprovada${l.aprovadas === 1 ? '' : 's'}`,
+        l.pendentes ? el('small', { class: 'pendente' }, `${l.pendentes} pendente${l.pendentes === 1 ? '' : 's'}`) : '',
+        l.recusadas ? el('small', {}, `${l.recusadas} recusada${l.recusadas === 1 ? '' : 's'}`) : ''))));
+    document.getElementById('total').replaceChildren(el('tr', {},
+      el('td', {}, 'Total'), el('td', {}, String(soma('diasRemotos'))), el('td', {}, horas(soma('ativo'))),
+      el('td', {}, horas(soma('ausente'))), el('td', {}, horas(soma('justificado'))), el('td', {}, horas(soma('presencial'))),
+      el('td', {}, horas(soma('almoco'))), el('td', {}, ''), el('td', {}, `${soma('aprovadas')} aprovadas`)));
+  }
+  document.getElementById('nota').textContent =
+    `Ausente: acesso remoto aberto sem uso de teclado ou mouse por mais de ${dados.minutosAusente} minutos. `
+    + 'Ausência justificada soma só as justificativas aprovadas e não desconta o tempo ausente medido. '
+    + 'Este relatório não substitui o controle de ponto oficial.';
+}
+
+campoMes.addEventListener('change', carregar);
+document.getElementById('imprimir').addEventListener('click', () => window.print());
+carregar();
+</script>
+</body>
+</html>

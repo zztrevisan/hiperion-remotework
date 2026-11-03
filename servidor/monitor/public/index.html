@@ -147,6 +147,7 @@
     <summary id="quem">Conta</summary>
     <div>
       <button id="abrirPendentes" hidden>Justificativas</button>
+      <button id="abrirRelatorio" hidden>Relatório mensal</button>
       <button id="abrirUsuarios" hidden>Usuários</button>
       <button id="abrirSenha">Trocar senha</button>
       <button id="sair">Sair</button>
@@ -605,6 +606,7 @@ function abrirPendentes() {
   document.getElementById('dlgPendentes').showModal();
 }
 document.getElementById('abrirPendentes').addEventListener('click', abrirPendentes);
+document.getElementById('abrirRelatorio').addEventListener('click', () => { menu.open = false; window.open('/relatorio', '_blank', 'noopener'); });
 document.getElementById('atalhoPendentes').addEventListener('click', abrirPendentes);
 document.getElementById('abrirUsuarios').addEventListener('click', () => {
   menu.open = false;
@@ -657,6 +659,7 @@ async function iniciar() {
   document.getElementById('quem').textContent = eu.nome;
   document.getElementById('abrirUsuarios').hidden = !eu.admin;
   document.getElementById('abrirPendentes').hidden = !eu.admin;
+  document.getElementById('abrirRelatorio').hidden = !eu.admin;
   document.getElementById('avisoDemo').hidden = !eu.demo;
   // o funcionario ve so o proprio dia
   document.getElementById('meu').hidden = eu.admin;
