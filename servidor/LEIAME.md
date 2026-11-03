@@ -9,7 +9,7 @@ A máquina precisa ficar sempre ligada, com IP fixo ou DDNS, e sem suspender.
 1. Instale o Node.js 24: `winget install OpenJS.NodeJS.LTS`.
 2. Num PowerShell como administrador, rode `.\instalar-servidor-windows.ps1`. Na primeira vez ele cria `C:\HiperionServidor\.env` e para.
 3. Preencha o `.env` e rode de novo. Com domínio, use `-Dominio painel.hiperion.com.br` para ativar o HTTPS. Sem domínio, o painel fica só na própria máquina, na porta 8080.
-4. Copie a chave pública mostrada no fim para `$ChaveServidor` no `config.ps1`.
+4. Copie a chave pública mostrada no fim para `$ChaveServidor` no `kit/config.ps1`.
 5. No roteador, redirecione para essa máquina as portas da tabela abaixo. Com domínio, inclua 80 e 443/TCP.
 
 Hbbs, hbbr, painel e Caddy sobem como tarefas agendadas com o Windows, mesmo sem ninguém logado. Para conferir, abra o Agendador de Tarefas e procure por "Hiperion".
@@ -44,7 +44,7 @@ docker compose up -d
 cat data/id_ed25519.pub
 ```
 
-A última linha mostra a **chave pública**. Copie para `ChaveServidor` no `config.ps1`.
+A última linha mostra a **chave pública**. Copie para `$ChaveServidor` no `kit/config.ps1`.
 
 ## Painel de atividade
 
@@ -59,12 +59,14 @@ Ele sobe junto, pelo mesmo `docker-compose.yml`: o serviço `monitor` (Node.js +
    nano .env              # preencha segredo, senha do painel, domínio e IP do escritório
    docker compose up -d --build
    ```
-4. No `config.ps1`, preencha `$MonitorUrl = 'https://painel.hiperion.com.br'` e `$MonitorSegredo` com o mesmo segredo. O `instalar-pc-empresa.ps1` passa a instalar o agente.
+4. No `kit/config.ps1`, preencha `$MonitorUrl = 'https://painel.hiperion.com.br'`. Coloque `$MonitorSegredo` com o mesmo segredo no `kit/config.local.ps1`, que fica fora do Git. O `instalar-pc-empresa.ps1` passa a instalar o agente.
 5. Abra `https://painel.hiperion.com.br` e entre com o usuário e a senha do `.env`.
 
 **Quem acessa o painel:** o usuário e a senha do `.env` criam o primeiro administrador, só na primeira subida. Depois de entrar, troque a senha e crie um usuário para cada pessoa em **Usuários**. Há dois perfis: o **administrador** vê todos, gerencia usuários e aprova justificativas, e o **funcionário** vê só o próprio dia. Vincule cada funcionário ao PC dele em **Usuários**. O login dura 12 horas, e cinco senhas erradas bloqueiam aquele usuário naquele IP por 15 minutos.
 
 **Almoço e justificativas:** o funcionário marca a saída e a volta do almoço com um clique. Esse tempo não conta como ativo nem como ausente, e um almoço esquecido aberto fecha sozinho depois de 4 horas. Ele também pode justificar uma ausência de até 7 dias atrás, com motivo e foto ou print opcional, e o administrador aprova ou recusa. O painel mostra o tempo justificado sem alterar o tempo ausente medido. Isso não substitui o controle de ponto oficial da empresa.
+
+**Relatório mensal:** no menu do administrador, **Relatório mensal** abre os totais do mês por funcionário: dias com acesso remoto, tempo ativo, ausente, justificado, no escritório e de almoço, e as justificativas. Dá para baixar a planilha, que abre direto no Excel, ou imprimir e salvar em PDF.
 
 **Fotos:** o administrador clica no círculo do cartão para colocar ou trocar a foto do funcionário. Sem foto, aparecem as iniciais. A foto vai para 256×256, fica só no banco do painel e só quem tem login vê.
 

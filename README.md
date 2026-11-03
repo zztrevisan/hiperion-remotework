@@ -23,9 +23,25 @@ Alterações feitas em 30/10/2026:
 
 O servidor ainda é o público do RustDesk, só para teste. Ele será trocado pelo servidor próprio da Hiperion.
 
-## Painel de atividade
+## Estrutura
 
-O painel e o servidor próprio ficam em [servidor/](servidor/LEIAME.md). Eles rodam à parte do app.
+| Pasta | O que tem |
+|---|---|
+| raiz (`src/`, `flutter/`, `libs/`...) | Código do app, baseado no RustDesk |
+| [`kit/`](kit/LEIAME.md) | Scripts para instalar nos PCs da empresa e de casa, o agente de atividade e a marca |
+| [`servidor/`](servidor/LEIAME.md) | Servidor próprio em Windows e o painel de atividade |
+| [`servidor/monitor/`](servidor/monitor) | Painel: login, perfis, almoço, justificativas, fotos e relatório mensal |
+
+O app, o kit e o painel rodam separados. Só o app passa pela compilação do GitHub Actions.
+
+## Testes do painel
+
+Precisa do Node.js 24.
+
+```bash
+cd servidor/monitor
+npm test
+```
 
 ## Compilar
 
