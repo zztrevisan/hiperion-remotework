@@ -112,6 +112,7 @@
   dialog label { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }
   dialog label.caixa { display: flex; align-items: center; gap: 8px; }
   dialog input[type=text], dialog input[type=password] { padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); width: 100%; }
+  dialog textarea { padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); width: 100%; min-height: 72px; resize: vertical; font: inherit; }
   .usuario { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--borda); }
   .usuario small { color: var(--suave); display: block; }
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
@@ -194,6 +195,14 @@
   <div id="listaPendentes"></div>
   <p class="aviso" id="avisoPendentes"></p>
   <div class="acoes"><button type="button" data-fechar>Fechar</button></div>
+</dialog>
+<dialog id="dlgRecusar">
+  <h2>Recusar justificativa</h2>
+  <form id="formRecusar">
+    <label>Motivo da recusa (opcional) <textarea name="observacao" maxlength="500"></textarea></label>
+    <p class="aviso" id="avisoRecusar"></p>
+    <div class="acoes"><button type="button" data-fechar>Cancelar</button><button class="primario">Recusar</button></div>
+  </form>
 </dialog>
 <dialog id="dlgFoto">
   <h2 id="tituloFoto"></h2>
@@ -282,6 +291,12 @@ const enviar = (url, metodo, corpo = {}) => fetch(url, {
 async function erroDe(resp) {
   const { erro } = await resp.json().catch(() => ({}));
   return MENSAGENS[erro] || 'Não foi possível concluir. Tente de novo.';
+}
+async function enviando(botao, texto, tarefa) {
+  const original = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = texto;
+  try { await tarefa(); } finally { botao.disabled = false; botao.textContent = original; }
 }
 const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -466,18 +481,20 @@ formJustificar.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const campos = new FormData(formJustificar);
   const arquivo = campos.get('anexo');
-  try {
-    const anexo = arquivo && arquivo.size ? await reduzirComprovante(arquivo) : undefined;
-    const r = await enviar('/api/justificativas', 'POST', {
-      dia: campos.get('dia'), minutos: Number(campos.get('minutos')), motivo: campos.get('motivo'), anexo,
-    });
-    if (!r.ok) { avisoJustificar.textContent = await erroDe(r); return; }
-    formJustificar.reset();
-    avisoJustificar.textContent = 'Enviada para aprovação.';
-    carregarMeu();
-  } catch {
-    avisoJustificar.textContent = 'Não consegui abrir esse arquivo. Envie uma imagem JPG ou PNG.';
-  }
+  await enviando(formJustificar.querySelector('.primario'), 'Enviando…', async () => {
+    try {
+      const anexo = arquivo && arquivo.size ? await reduzirComprovante(arquivo) : undefined;
+      const r = await enviar('/api/justificativas', 'POST', {
+        dia: campos.get('dia'), minutos: Number(campos.get('minutos')), motivo: campos.get('motivo'), anexo,
+      });
+      if (!r.ok) { avisoJustificar.textContent = await erroDe(r); return; }
+      formJustificar.reset();
+      avisoJustificar.textContent = 'Enviada para aprovação.';
+      carregarMeu();
+    } catch {
+      avisoJustificar.textContent = 'Não consegui abrir esse arquivo. Envie uma imagem JPG ou PNG.';
+    }
+  });
 });
 
 const avisoPendentes = document.getElementById('avisoPendentes');
@@ -490,17 +507,17 @@ async function carregarPendentes() {
   document.getElementById('atalhoPendentes').hidden = !justificativas.length;
   document.getElementById('listaPendentes').replaceChildren(...(justificativas.length
     ? justificativas.map((j) => {
-        const decidir = (aprovada) => async () => {
-          const observacao = aprovada ? '' : (prompt('Motivo da recusa (opcional):') ?? '');
+        const aplicar = async (aprovada, observacao) => {
           const r = await enviar(`/api/justificativas/${j.id}/decisao`, 'POST', { aprovada, observacao });
           avisoPendentes.textContent = r.ok ? '' : await erroDe(r);
           await carregarPendentes();
           carregar();
+          return r.ok;
         };
         const aprovar = el('button', { type: 'button', class: 'primario' }, 'Aprovar');
         const recusar = el('button', { type: 'button' }, 'Recusar');
-        aprovar.addEventListener('click', decidir(true));
-        recusar.addEventListener('click', decidir(false));
+        aprovar.addEventListener('click', () => enviando(aprovar, 'Aprovando…', () => aplicar(true, '')));
+        recusar.addEventListener('click', () => abrirRecusar(aplicar));
         return el('div', { class: 'pedido' },
           el('div', { class: 'linha' }, el('b', {}, j.autor), el('small', {}, `${j.pc} · ${dataCurta(j.dia)} · ${duracao(j.minutos * 60)}`)),
           j.motivo,
@@ -550,8 +567,25 @@ const formRedefinir = document.getElementById('formRedefinir');
 const avisoSenha = document.getElementById('avisoSenha');
 const avisoUsuario = document.getElementById('avisoUsuario');
 const avisoRedefinir = document.getElementById('avisoRedefinir');
+const dlgRecusar = document.getElementById('dlgRecusar');
+const formRecusar = document.getElementById('formRecusar');
 const menu = document.getElementById('menu');
 let usuarioAlvo = null;
+let recusarAlvo = null;
+
+function abrirRecusar(aplicar) {
+  recusarAlvo = aplicar;
+  formRecusar.reset();
+  document.getElementById('avisoRecusar').textContent = '';
+  dlgRecusar.showModal();
+}
+formRecusar.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const observacao = new FormData(formRecusar).get('observacao');
+  await enviando(formRecusar.querySelector('.primario'), 'Recusando…', async () => {
+    if (await recusarAlvo(false, observacao)) dlgRecusar.close();
+  });
+});
 
 function opcoesDePc(atual) {
   const pcs = el('select', { 'aria-label': 'PC vinculado' }, el('option', { value: '' }, 'Sem PC'));
@@ -627,23 +661,29 @@ document.getElementById('sair').addEventListener('click', async () => {
 formSenha.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const campos = new FormData(formSenha);
-  const r = await enviar('/api/senha', 'POST', { atual: campos.get('atual'), nova: campos.get('nova') });
-  if (r.ok) dlgSenha.close(); else avisoSenha.textContent = await erroDe(r);
+  await enviando(formSenha.querySelector('.primario'), 'Salvando…', async () => {
+    const r = await enviar('/api/senha', 'POST', { atual: campos.get('atual'), nova: campos.get('nova') });
+    if (r.ok) dlgSenha.close(); else avisoSenha.textContent = await erroDe(r);
+  });
 });
 formRedefinir.addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const r = await enviar(`/api/usuarios/${usuarioAlvo.id}/senha`, 'POST', { senha: new FormData(formRedefinir).get('senha') });
-  if (!r.ok) { avisoRedefinir.textContent = await erroDe(r); return; }
-  dlgRedefinir.close();
-  avisoUsuario.textContent = `Senha de ${usuarioAlvo.nome} redefinida.`;
+  await enviando(formRedefinir.querySelector('.primario'), 'Salvando…', async () => {
+    const r = await enviar(`/api/usuarios/${usuarioAlvo.id}/senha`, 'POST', { senha: new FormData(formRedefinir).get('senha') });
+    if (!r.ok) { avisoRedefinir.textContent = await erroDe(r); return; }
+    dlgRedefinir.close();
+    avisoUsuario.textContent = `Senha de ${usuarioAlvo.nome} redefinida.`;
+  });
 });
 formUsuario.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const campos = new FormData(formUsuario);
-  const r = await enviar('/api/usuarios', 'POST', {
-    nome: campos.get('nome'), usuario: campos.get('usuario'), senha: campos.get('senha'), admin: campos.get('perfil') === 'admin', pc: campos.get('pc') || null,
+  await enviando(formUsuario.querySelector('.primario'), 'Criando…', async () => {
+    const r = await enviar('/api/usuarios', 'POST', {
+      nome: campos.get('nome'), usuario: campos.get('usuario'), senha: campos.get('senha'), admin: campos.get('perfil') === 'admin', pc: campos.get('pc') || null,
+    });
+    if (r.ok) { formUsuario.reset(); avisoUsuario.textContent = 'Usuário criado.'; carregarUsuarios(); } else avisoUsuario.textContent = await erroDe(r);
   });
-  if (r.ok) { formUsuario.reset(); avisoUsuario.textContent = 'Usuário criado.'; carregarUsuarios(); } else avisoUsuario.textContent = await erroDe(r);
 });
 
 function mudarDia(delta) {

@@ -6,7 +6,7 @@
 <title>Entrar no Painel</title>
 <link rel="icon" type="image/png" href="/icone.png">
 <style>
-  :root { --fundo: #f5f7fa; --cartao: #ffffff; --borda: #dde3ec; --texto: #16213b; --suave: #5b6680; --marca: #2b6aa3; --erro: #b5651d; }
+  :root { color-scheme: light dark; --fundo: #f5f7fa; --cartao: #ffffff; --borda: #dde3ec; --texto: #16213b; --suave: #5b6680; --marca: #2b6aa3; --erro: #b5651d; }
   @media (prefers-color-scheme: dark) {
     :root { --fundo: #10172a; --cartao: #182238; --borda: #2a3654; --texto: #eef2f8; --suave: #a9b5cc; --marca: #4d8fd1; --erro: #d08a3a; }
   }
@@ -43,16 +43,25 @@
 </main>
 <script>
 const form = document.getElementById('form');
+const botao = form.querySelector('button');
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault();
+  botao.disabled = true;
+  botao.textContent = 'Entrando…';
   const dados = new FormData(form);
-  const r = await fetch('/api/entrar', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ usuario: dados.get('usuario'), senha: dados.get('senha') }),
-  });
-  if (r.ok) { location.href = '/'; return; }
-  document.getElementById('aviso').textContent = r.status === 429
-    ? 'Muitas tentativas. Aguarde 15 minutos.' : 'Usuário ou senha incorretos.';
+  try {
+    const r = await fetch('/api/entrar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: dados.get('usuario'), senha: dados.get('senha') }),
+    });
+    if (r.ok) { location.href = '/'; return; }
+    document.getElementById('aviso').textContent = r.status === 429
+      ? 'Muitas tentativas. Aguarde 15 minutos.' : 'Usuário ou senha incorretos.';
+  } catch {
+    document.getElementById('aviso').textContent = 'Não foi possível conectar. Tente de novo.';
+  }
+  botao.disabled = false;
+  botao.textContent = 'Entrar';
 });
 </script>
 </body>
