@@ -12,7 +12,7 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
 |---|---|
 | `config.ps1` | **Único lugar para editar**: servidor, chave, nome do app e instalador |
 | `config.local.ps1` | Segredos, como `$MonitorSegredo`. Fica fora do Git: crie na máquina que for instalar |
-| `agente/` | Agente de atividade que o instalador coloca no PC da empresa |
+| `agente/` | Agente de atividade (PC da empresa) e atualizador automático (PCs da empresa e de casa) |
 | `marca/` | Script que aplica a marca no código do app e guia de compilação no GitHub Actions |
 | `instalar-pc-empresa.ps1` | Roda no PC da empresa: instala, define senha, impede o PC de dormir e salva ID e senha em `acessos.csv` |
 | `instalar-pc-casa.cmd` / `.ps1` | Vai para o funcionário instalar em casa |
@@ -28,6 +28,12 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
    powershell -ExecutionPolicy Bypass -File .\instalar-pc-empresa.ps1 -Funcionario "Nome"
    ```
 6. **Funcionários:** entregue o ID, a senha, a pasta `config.ps1 + comum.ps1 + instalar-pc-casa.*` e o guia.
+
+## Atualização automática
+
+Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, os dois instaladores criam a tarefa **HiperionRemoteWork Atualizacao**. Ela roda como sistema ao ligar o PC e todo dia às 3h e instala a versão que o administrador liberou no painel (veja [`../servidor/LEIAME.md`](../servidor/LEIAME.md#atualização-dos-apps)). O log fica em `C:\ProgramData\HiperionRemoteWork\atualizador\atualizador.log`.
+
+O PC de casa só recebe o atualizador se for instalado com o `config.local.ps1`, que tem o segredo. A cópia entregue ao funcionário não leva esse arquivo. Por isso, para ter atualização automática em casa, a instalação precisa ser feita pela TI da Hiperion (por acesso remoto ou com o PC em mãos). Sem o segredo, o instalador avisa e instala o app sem o atualizador.
 
 ## Checklist dos PCs da empresa
 - [ ] Na BIOS: **ligar automaticamente após queda de energia** (*Restore on AC Power Loss*)

@@ -60,3 +60,35 @@ function Install-App([string]$Origem) {
         Invoke-App '--config', (Get-StringDeConfig) | Out-Null
     }
 }
+
+# Atualizador: tarefa do Windows que roda como SYSTEM ao ligar o PC e todo dia as 3h e instala
+# a versao liberada no painel. Fica fora do app: nada aparece para o usuario.
+function Install-Atualizador {
+    if (-not $MonitorUrl -or -not $MonitorSegredo) {
+        Write-Warning 'Sem MonitorUrl e MonitorSegredo no config: este PC nao vai receber atualizacoes automaticas.'
+        return
+    }
+    Write-Host 'Instalando o atualizador...'
+    $pasta = "$env:ProgramData\$NomeApp\atualizador"
+    New-Item -ItemType Directory -Force $pasta | Out-Null
+    # o script roda como SYSTEM: so o sistema e os administradores mexem nesta pasta
+    icacls $pasta /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+    Copy-Item "$PSScriptRoot\agente\atualizador.ps1" $pasta -Force
+
+    # token so do atualizador deste PC: HMAC(segredo, "atualizacao|" + nome do PC), o mesmo calculo do painel
+    $hmac = New-Object Security.Cryptography.HMACSHA256 (,[Text.Encoding]::UTF8.GetBytes($MonitorSegredo))
+    $token = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes("atualizacao|$($env:COMPUTERNAME.ToLower())")) | ForEach-Object { $_.ToString('x2') })
+    @{ url = $MonitorUrl.TrimEnd('/'); token = $token; pc = $env:COMPUTERNAME; app = $NomeApp } |
+        ConvertTo-Json | Set-Content "$pasta\atualizador.json" -Encoding UTF8
+
+    $acao = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$pasta\atualizador.ps1`""
+    $aoLigar = New-ScheduledTaskTrigger -AtStartup
+    $aoLigar.Delay = 'PT2M'
+    $madrugada = New-ScheduledTaskTrigger -Daily -At '03:00'
+    $config = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew `
+        -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    Register-ScheduledTask -TaskName "$NomeApp Atualizacao" -Action $acao -Trigger $aoLigar, $madrugada `
+        -Principal (New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest) `
+        -Settings $config -Force | Out-Null
+}

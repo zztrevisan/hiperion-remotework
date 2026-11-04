@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atualizações</title>
+<link rel="icon" type="image/png" href="/icone.png">
+<style>
+  :root { color-scheme: light; --fundo: #f3f5f9; --cartao: #ffffff; --borda: #dde3ec; --texto: #16213b; --suave: #5b6680; --marca: #2b6aa3; --ok: #2f7d6d; --alerta: #b5651d; --erro: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  header img { height: 40px; }
+  h1 { margin: 0; font-size: 20px; }
+  h2 { margin: 0 0 10px; font-size: 15px; }
+  .sub { color: var(--suave); margin: 2px 0 0; }
+  section { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 16px; }
+  button { font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .primario { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 600; }
+  .liberada { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; }
+  .liberada b { font-size: 17px; overflow-wrap: anywhere; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--borda); }
+  th { font-size: 12px; color: var(--suave); font-weight: 600; }
+  td small { display: block; color: var(--suave); font-size: 12px; }
+  .selo { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: 12px; font-weight: 600; }
+  .selo.ok { background: #e3f1ee; color: var(--ok); }
+  .selo.alerta { background: #f8ecdf; color: var(--alerta); }
+  .selo.erro { background: #f9e3e1; color: var(--erro); }
+  .vazio { color: var(--suave); }
+  .aviso { border-color: var(--alerta); background: #fdf6ee; }
+  .nota { color: var(--suave); font-size: 12px; margin: 0; }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/marca.png" alt="Hiperion RemoteWork">
+    <div>
+      <h1>Atualizações do RemoteWork</h1>
+      <p class="sub">Escolha qual versão os PCs da empresa e de casa vão instalar.</p>
+    </div>
+  </header>
+  <section class="aviso" id="desligada" hidden>
+    <h2>Atualização desligada</h2>
+    <p class="nota">Falta configurar <code>ATUALIZACAO_GITHUB_TOKEN</code> no painel. Veja o passo a passo em <code>servidor/LEIAME.md</code>.</p>
+  </section>
+  <section>
+    <h2>Versão liberada para os PCs</h2>
+    <div class="liberada" id="liberada"><span class="vazio">Carregando…</span></div>
+  </section>
+  <section>
+    <h2>Versões no GitHub</h2>
+    <div class="tabela">
+      <table>
+        <thead><tr><th scope="col">Arquivo</th><th scope="col">Compilado em</th><th scope="col">Tamanho</th><th scope="col"></th></tr></thead>
+        <tbody id="disponiveis"></tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>PCs</h2>
+    <div class="tabela">
+      <table>
+        <thead><tr><th scope="col">PC</th><th scope="col">Situação</th><th scope="col">Última conferência</th></tr></thead>
+        <tbody id="pcs"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="nota">Os PCs conferem ao ligar e todo dia às 3h. Se alguém estiver conectado ao PC naquela hora, ele deixa para a próxima conferência.</p>
+</main>
+<script>
+const quando = (v) => new Date(typeof v === 'number' ? v * 1000 : v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const mb = (bytes) => `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`;
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? (e.className = v) : e.setAttribute(k, v);
+  for (const f of filhos) e.append(f);
+  return e;
+}
+function botao(texto, classe, acao) {
+  const b = el('button', classe ? { class: classe } : {}, texto);
+  b.addEventListener('click', acao);
+  return b;
+}
+
+async function liberar(id, pergunta) {
+  if (!confirm(pergunta)) return;
+  const resp = await fetch('/api/admin/atualizacao/liberar', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }),
+  });
+  if (!resp.ok) alert('Não consegui falar com o GitHub. Tente de novo em instantes.');
+  carregar();
+}
+
+async function carregar() {
+  const resp = await fetch('/api/admin/atualizacao');
+  if (resp.status === 401) { location.href = '/login'; return; }
+  if (!resp.ok) {
+    document.getElementById('liberada').replaceChildren(el('span', { class: 'vazio' }, 'Não consegui falar com o GitHub agora.'));
+    return;
+  }
+  const dados = await resp.json();
+  document.getElementById('desligada').hidden = dados.configurada;
+  const lib = dados.liberada;
+
+  document.getElementById('liberada').replaceChildren(...(lib
+    ? [el('div', {}, el('b', {}, lib.nome),
+        el('div', { class: 'sub' }, `Liberada em ${quando(lib.liberadaEm)} por ${lib.liberadaPor}`)),
+       botao('Tirar liberação', '', () => liberar(null, 'Os PCs param de receber esta versão. Quem já instalou continua com ela. Confirmar?'))]
+    : [el('span', { class: 'vazio' }, 'Nenhuma. Os PCs não instalam nada até você liberar uma versão.')]));
+
+  const lista = document.getElementById('disponiveis');
+  lista.replaceChildren(...(dados.disponiveis.length ? dados.disponiveis.map((v, i) => el('tr', {},
+    el('td', {}, v.nome, i === 0 ? el('small', {}, 'mais nova') : ''),
+    el('td', {}, quando(v.criadoEm)),
+    el('td', {}, mb(v.tamanho)),
+    el('td', {}, lib && lib.id === v.id
+      ? el('span', { class: 'selo ok' }, 'liberada')
+      : botao('Liberar para os PCs', i === 0 ? 'primario' : '', () =>
+          liberar(v.id, `Os PCs vão instalar ${v.nome} na próxima conferência. Confirmar?`)))))
+    : [el('tr', {}, el('td', { colspan: '4', class: 'vazio' }, 'Nenhum instalador do RemoteWork no release.'))]));
+
+  const pcs = document.getElementById('pcs');
+  pcs.replaceChildren(...(dados.pcs.length ? dados.pcs.map((p) => {
+    let selo;
+    if (!p.ok) selo = el('span', { class: 'selo erro' }, 'falhou');
+    else if (lib && p.sha256 === lib.sha256) selo = el('span', { class: 'selo ok' }, 'atualizado');
+    else selo = el('span', { class: 'selo alerta' }, 'versão anterior');
+    return el('tr', {}, el('td', {}, p.pc), el('td', {}, selo, p.mensagem ? el('small', {}, p.mensagem) : ''), el('td', {}, quando(p.quando)));
+  }) : [el('tr', {}, el('td', { colspan: '3', class: 'vazio' }, 'Nenhum PC conferiu ainda.'))]));
+}
+carregar();
+</script>
+</body>
+</html>

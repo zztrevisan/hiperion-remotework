@@ -6,6 +6,7 @@ import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'no
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
+import * as atualizacao from './atualizacao.js';
 
 const PORTA = Number(process.env.PORTA || 8080);
 const ENDERECO = process.env.ENDERECO || '127.0.0.1';  // so o Caddy (HTTPS) fala com o painel
@@ -103,6 +104,13 @@ db.exec(`
     usuario_id INTEGER NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
     expira INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS versoes_pc (
+    pc TEXT PRIMARY KEY,
+    sha256 TEXT,
+    ok INTEGER NOT NULL,
+    mensagem TEXT,
+    quando INTEGER NOT NULL
+  );
   PRAGMA foreign_keys = ON;
 `);
 // bancos antigos: quem nao era administrador vira funcionario, sem PC vinculado
@@ -172,6 +180,9 @@ const sql = {
   justificativasPendentes: db.prepare(`SELECT id, pc, autor, dia, minutos, motivo, situacao, criada, anexo IS NOT NULL AS temAnexo
     FROM justificativas WHERE situacao = 'pendente' ORDER BY criada`),
   decidir: db.prepare('UPDATE justificativas SET situacao = ?, observacao = ?, revisor = ? WHERE id = ?'),
+  gravarVersaoPc: db.prepare(`INSERT INTO versoes_pc (pc, sha256, ok, mensagem, quando) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT (pc) DO UPDATE SET sha256 = excluded.sha256, ok = excluded.ok, mensagem = excluded.mensagem, quando = excluded.quando`),
+  versoesPc: db.prepare('SELECT pc, sha256, ok, mensagem, quando FROM versoes_pc ORDER BY pc'),
 };
 
 const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -180,6 +191,8 @@ const agora = () => Math.floor(Date.now() / 1000);
 
 // Token de cada PC = HMAC(segredo, nome do PC): um token vazado so serve para aquele PC
 const tokenDoPc = (pc) => createHmac('sha256', SEGREDO).update(pc.toLowerCase()).digest('hex');
+// Token do atualizador, separado: o PC de casa tem este mas nao consegue mandar sinal de atividade
+const tokenAtualizacao = (pc) => createHmac('sha256', SEGREDO).update(`atualizacao|${pc.toLowerCase()}`).digest('hex');
 
 function iguais(a, b) {
   const x = Buffer.from(String(a));
@@ -429,6 +442,7 @@ function ipDe(req) {
 const HTML = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
 const HTML_LOGIN = readFileSync(new URL('./public/login.html', import.meta.url), 'utf8');
 const HTML_RELATORIO = readFileSync(new URL('./public/relatorio.html', import.meta.url), 'utf8');
+const HTML_ATUALIZACOES = readFileSync(new URL('./public/atualizacoes.html', import.meta.url), 'utf8');
 // artes da marca: publicas, para aparecerem tambem na tela de login
 const IMAGENS = Object.fromEntries(['icone.png', 'marca.png', 'marca-branco.png']
   .map((nome) => [`/${nome}`, readFileSync(new URL(`./public/${nome}`, import.meta.url))]));
@@ -496,6 +510,33 @@ export async function tratar(req, res) {
         ocioso: Math.floor(ocioso),
       });
       return responder(res, 200, { status });
+    }
+
+    // atualizador dos PCs da empresa e de casa: token proprio por PC e sem filtro de IP
+    const rotaAtualizador = url.pathname.match(/^\/api\/atualizacao(\/link|\/resultado)?$/);
+    if (rotaAtualizador) {
+      const pc = String(url.searchParams.get('pc') || '').slice(0, 64);
+      const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+      if (!pc || !iguais(token, tokenAtualizacao(pc))) return responder(res, 401, { erro: 'token' });
+      if (req.method === 'POST' && rotaAtualizador[1] === '/resultado') {
+        const corpo = await lerJson(req);
+        sql.gravarVersaoPc.run(pc, /^[0-9a-f]{64}$/.test(corpo.sha256) ? corpo.sha256 : null, corpo.ok === true ? 1 : 0,
+          String(corpo.mensagem || '').slice(0, 300) || null, agora());
+        return responder(res, 200, { ok: true });
+      }
+      if (req.method !== 'GET' || rotaAtualizador[1] === '/resultado') return responder(res, 404, { erro: 'nao encontrado' });
+      if (!atualizacao.configurada()) return responder(res, 503, { erro: 'atualizacao-desligada' });
+      try {
+        const versao = await atualizacao.liberada();
+        if (!rotaAtualizador[1]) {
+          return responder(res, 200, { versao: versao && { id: versao.id, nome: versao.nome, tamanho: versao.tamanho, sha256: versao.sha256 } });
+        }
+        if (!versao || String(versao.id) !== url.searchParams.get('id')) return responder(res, 404, { erro: 'versao' });
+        return responder(res, 200, { url: await atualizacao.link(versao.id) });
+      } catch (erro) {
+        console.error(erro);
+        return responder(res, 502, { erro: 'github' });
+      }
     }
 
     if (url.pathname === '/saude') return responder(res, 200, { ok: true });
@@ -687,6 +728,31 @@ export async function tratar(req, res) {
         'Content-Disposition': `attachment; filename="relatorio-${mes}.csv"`,
       });
       return res.end(relatorioCsv(mes));
+    }
+    if (['/atualizacoes', '/api/admin/atualizacao', '/api/admin/atualizacao/liberar'].includes(url.pathname)) {
+      if (!sessao.admin) return responder(res, 403, { erro: 'admin' });
+      if (req.method === 'GET' && url.pathname === '/atualizacoes') return responder(res, 200, HTML_ATUALIZACOES, 'text/html; charset=utf-8');
+      const pcs = sql.versoesPc.all().map((p) => ({ ...p, ok: Boolean(p.ok) }));
+      try {
+        if (req.method === 'GET' && url.pathname === '/api/admin/atualizacao') {
+          if (!atualizacao.configurada()) return responder(res, 200, { configurada: false, disponiveis: [], liberada: null, pcs });
+          const [disponiveis, liberada] = await Promise.all([atualizacao.disponiveis(), atualizacao.liberada()]);
+          return responder(res, 200, { configurada: true, disponiveis, liberada, pcs });
+        }
+        if (req.method === 'POST' && url.pathname === '/api/admin/atualizacao/liberar') {
+          const { id } = await lerJson(req);
+          if (id !== null && !Number.isSafeInteger(id)) return responder(res, 400, { erro: 'dados' });
+          if (!atualizacao.configurada()) return responder(res, 503, { erro: 'atualizacao-desligada' });
+          const liberada = await atualizacao.liberar(id, sessao.nome);
+          if (liberada === undefined) return responder(res, 404, { erro: 'nao encontrado' });
+          return responder(res, 200, { liberada });
+        }
+      } catch (erro) {
+        if (erro.message === 'tipo invalido' || erro instanceof SyntaxError) throw erro;
+        console.error(erro);
+        return responder(res, 502, { erro: 'github' });
+      }
+      return responder(res, 404, { erro: 'nao encontrado' });
     }
     if (req.method === 'GET' && url.pathname === '/api/painel') {
       if (!sessao.admin) return responder(res, 403, { erro: 'admin' });

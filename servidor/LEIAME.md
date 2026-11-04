@@ -91,6 +91,35 @@ Ele sobe junto, pelo mesmo `docker-compose.yml`: o serviço `monitor` (Node.js +
 
 **Precisa validar no piloto:** o agente detecta o acesso remoto pelo processo `HiperionRemoteWork.exe --cm`, que o app abre quando alguém conecta. Pelo código do RustDesk, ele fecha quando a sessão termina, mas isso precisa ser confirmado com o app compilado.
 
+## Atualização dos apps
+
+O RemoteWork não procura atualização sozinho: o app não consulta o RustDesk e nada aparece para o usuário. Quem decide é o administrador, no painel, em **menu → Atualizações**:
+
+1. Rode o workflow **Hiperion RemoteWork - Windows**. O instalador novo aparece na lista **Versões no GitHub**.
+2. Clique em **Liberar para os PCs**.
+3. Cada PC confere ao ligar e todo dia às 3h. Se a versão liberada for outra, ele baixa, confere tamanho e SHA-256 e instala em silêncio. Se alguém estiver conectado ao PC naquela hora, fica para a próxima conferência.
+4. A tabela **PCs** mostra o resultado de cada um: atualizado, versão anterior ou falhou.
+
+**Configurar (uma vez):**
+
+1. No GitHub, crie um token em *Settings → Developer settings → Fine-grained tokens*:
+   - **Repository access:** só `hiperion-remotework`;
+   - **Permissions:** *Contents* = Read-only e *Variables* = Read and write.
+2. No painel (variáveis da Vercel ou `.env` no servidor), coloque o token em `ATUALIZACAO_GITHUB_TOKEN` e publique de novo.
+3. Nos PCs, o kit instala o atualizador junto com o app quando `$MonitorUrl` e `$MonitorSegredo` estão preenchidos (veja [`../kit/LEIAME.md`](../kit/LEIAME.md)).
+
+Como funciona por dentro:
+
+- O token do GitHub fica só no painel. O PC recebe um link de download que vale poucos minutos.
+- A versão liberada fica guardada na variável `HIPERION_LIBERADA` do repositório, e não no banco, porque o banco da Vercel some quando a função reinicia.
+- Cada PC usa um token próprio para o atualizador, diferente do token do agente de atividade. Assim, o PC de casa não consegue mandar sinal de atividade.
+
+**Limites:**
+
+- **Cada build substitui o arquivo anterior no release.** Depois de compilar de novo, libere a versão nova; a anterior some da lista.
+- **Sessões que partem do PC:** o atualizador só sabe quando alguém está conectado **ao** PC. No PC de casa, um acesso aberto dali para a empresa às 3h seria fechado pela atualização.
+- **Precisa validar no piloto:** a instalação por cima de uma versão já instalada (`--silent-install`) e o atualizador rodando como SYSTEM.
+
 ## Cuidados
 
 - **Faça backup de `data/id_ed25519` e `data/id_ed25519.pub`.** Se perder esses arquivos, todos os apps precisam ser recompilados com a chave nova.

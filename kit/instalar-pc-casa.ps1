@@ -1,5 +1,6 @@
 #Requires -RunAsAdministrator
 # Instala o app no PC de casa do funcionario, ja apontando para o servidor da Hiperion.
+# Com MonitorUrl e MonitorSegredo no config, instala tambem o atualizador automatico.
 param([string]$Instalador)
 
 $ErrorActionPreference = 'Stop'
@@ -8,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 try {
     Assert-Configuracao
     Install-App $Instalador
+    Install-Atualizador
     Write-Host ''
     Write-Host "Pronto! Abra o $NomeApp pelo menu Iniciar e digite o ID do seu PC da empresa." -ForegroundColor Green
 } catch {

@@ -5,7 +5,7 @@
 .DESCRIPTION
   Instala o app como servico, define senha permanente, aceita conexao so por senha,
   impede o PC de dormir e registra ID + senha na planilha de acessos.
-  Se $MonitorUrl estiver no config.ps1, instala tambem o agente de atividade.
+  Se $MonitorUrl estiver no config.ps1, instala tambem o agente de atividade e o atualizador.
 .EXAMPLE
   .\instalar-pc-empresa.ps1 -Funcionario "Maria Silva"
 #>
@@ -73,6 +73,8 @@ if ($MonitorUrl) {
         -Principal (New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-545' -RunLevel Limited) -Settings $config -Force | Out-Null
     Start-ScheduledTask -TaskName "$NomeApp Atividade"
 }
+
+Install-Atualizador
 
 [pscustomobject]@{
     Data        = Get-Date -Format 'yyyy-MM-dd HH:mm'

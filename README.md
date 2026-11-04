@@ -50,7 +50,7 @@ O Suporte não tem código próprio no repositório. Na compilação, a CI aplic
 | [`kit/`](kit/LEIAME.md) | Scripts para instalar nos PCs da empresa e de casa, o agente de atividade e a marca |
 | [`kit/marca/`](kit/marca/LEIAME.md) | Marca do RemoteWork e a variante Suporte ([SUPORTE.md](kit/marca/SUPORTE.md)) |
 | [`servidor/`](servidor/LEIAME.md) | Servidor próprio em Windows e o painel de atividade |
-| [`servidor/monitor/`](servidor/monitor) | Painel: login, perfis, almoço, justificativas, fotos e relatório mensal |
+| [`servidor/monitor/`](servidor/monitor) | Painel: login, perfis, almoço, justificativas, fotos, relatório mensal e atualizações dos PCs |
 
 Os apps, o kit e o painel rodam separados. Só os apps passam pela compilação do GitHub Actions.
 

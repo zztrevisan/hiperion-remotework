@@ -7,6 +7,6 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/login.mjs && node test/foto.mjs && node test/perfis.mjs && node test/relatorio.mjs"
+    "test": "node test/login.mjs && node test/foto.mjs && node test/perfis.mjs && node test/relatorio.mjs && node test/atualizacao.mjs"
   }
 }
