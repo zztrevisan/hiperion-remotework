@@ -148,6 +148,9 @@ Edit-Arquivo 'flutter\lib\common.dart' '(?s)Widget loadPowered\(BuildContext con
 # titulo fixo da barra de abas
 Edit-Arquivo 'flutter\lib\desktop\widgets\tabbar_widget.dart' '"(RustDesk|HiperionRemoteWork)",(\r?\n\s+style: TextStyle\(fontSize: 13\))' "`"$NomeApp`",`n                              style: TextStyle(fontSize: 13)"
 
+# sem busca de atualizacao no RustDesk oficial: ela baixaria o RustDesk comum por cima do app
+Edit-Arquivo 'src\common.rs' 'pub async fn do_check_software_update\(\) -> hbb_common::ResultType<\(\)> \{\r?\n    let \(request, url\) =' "pub async fn do_check_software_update() -> hbb_common::ResultType<()> {`n    // Hiperion: a versao nova sai do nosso repositorio; a do RustDesk oficial substituiria o app`n    if true {`n        clear_software_update_url();`n        return Ok(());`n    }`n    let (request, url) ="
+
 # pedido de senha ao conectar: texto neutro, sem o nome do app de quem conecta
 Edit-Arquivo 'src\lang\pt_BR.rs' '\("verify_rustdesk_password_tip", "[^"]*"\),' '("verify_rustdesk_password_tip", "Digite a senha que aparece na tela do outro computador"),'
 Edit-Arquivo 'src\lang\en.rs' '\("verify_rustdesk_password_tip", "[^"]*"\),' '("verify_rustdesk_password_tip", "Enter the password shown on the other computer"),'
