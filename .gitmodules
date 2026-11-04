@@ -1,0 +1,3 @@
+[submodule "servidor/monitor"]
+	path = servidor/monitor
+	url = https://github.com/zztrevisan/hiperion-remotework-painel.git

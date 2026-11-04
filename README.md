@@ -50,9 +50,15 @@ O Suporte não tem código próprio no repositório. Na compilação, a CI aplic
 | [`kit/`](kit/LEIAME.md) | Scripts para instalar nos PCs da empresa e de casa, o agente de atividade e a marca |
 | [`kit/marca/`](kit/marca/LEIAME.md) | Marca do RemoteWork e a variante Suporte ([SUPORTE.md](kit/marca/SUPORTE.md)) |
 | [`servidor/`](servidor/LEIAME.md) | Servidor próprio em Windows e o painel de atividade |
-| [`servidor/monitor/`](servidor/monitor) | Painel: login, perfis, almoço, justificativas, fotos, relatório mensal e atualizações dos PCs |
+| [`servidor/monitor/`](servidor/monitor) | Painel (submódulo → [`hiperion-remotework-painel`](https://github.com/zztrevisan/hiperion-remotework-painel)): login, perfis, almoço, justificativas, fotos, relatório mensal e atualizações dos PCs |
 
 Os apps, o kit e o painel rodam separados. Só os apps passam pela compilação do GitHub Actions.
+
+O painel fica num repositório próprio, ligado aqui como submódulo em `servidor/monitor`. Num clone novo, traga o conteúdo dele com:
+
+```bash
+git submodule update --init servidor/monitor
+```
 
 ## Testes do painel
 
