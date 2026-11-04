@@ -10,6 +10,10 @@ O cliente executa, vê a janela, te passa o ID e a senha, você conecta, resolve
 - **Nome próprio:** aparece como **"Hiperion Suporte"** e usa uma pasta de config separada
   (`%APPDATA%\HiperionSuporte`), sem colidir com o app fixo dos funcionários.
 - **Sem marca RustDesk** (vem da marca já aplicada no app).
+- **Ícone próprio:** a águia com fone (`kit/marca/arte/icone-suporte.png`), para o cliente não
+  confundir com o app dos funcionários.
+- **Tela mínima:** só recebe conexão. A janela é compacta e mostra o ícone, uma instrução curta,
+  o **ID** e a **senha**. Não tem campo para conectar a outro PC, menu nem configurações.
 
 O build dos funcionários **não muda**: a variante só existe durante a compilação na CI.
 
