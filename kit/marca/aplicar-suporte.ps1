@@ -55,6 +55,8 @@ Edit-Arquivo 'flutter\windows\runner\main.cpp' 'std::wstring app_name = L"Hiperi
 # Tela minima: so recebe conexao (janela compacta, sem o campo de conectar) e sem configuracoes
 Edit-Arquivo $config 'pub fn is_incoming_only\(\) -> bool \{\s*HARD_SETTINGS\s*\.read\(\)\s*\.unwrap\(\)\s*\.get\("conn-type"\)\s*\.map_or\(false, \|x\| x == \("incoming"\)\)\s*\}' "pub fn is_incoming_only() -> bool {`n    true`n}"
 Edit-Arquivo $config 'pub fn is_disable_settings\(\) -> bool \{\s*is_some_hard_opton\("disable-settings"\)\s*\}' "pub fn is_disable_settings() -> bool {`n    true`n}"
+# so senha temporaria: senha permanente bloqueada (tela, IPC e --password); no RemoteWork ela continua liberada
+Edit-Arquivo $config 'pub fn is_disable_change_permanent_password\(\) -> bool \{\s*BUILTIN_SETTINGS\s*\.read\(\)\s*\.unwrap\(\)\s*\.get\(keys::OPTION_DISABLE_CHANGE_PERMANENT_PASSWORD\)\s*\.map\(\|v\| v == "Y"\)\s*\.unwrap_or\(false\)\s*\}' "pub fn is_disable_change_permanent_password() -> bool {`n        true`n    }"
 
 $inicio = 'flutter\lib\desktop\pages\desktop_home_page.dart'
 # menu de configuracoes ao lado do ID

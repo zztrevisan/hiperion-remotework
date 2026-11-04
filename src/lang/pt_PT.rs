@@ -464,7 +464,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("identical_file_tip", "Este ficheiro é idêntico ao do destino."),
         ("show_monitors_tip", "Mostrar monitores na barra de ferramentas"),
         ("View Mode", "Modo de visualização"),
-        ("verify_rustdesk_password_tip", "Verificar palavra-passe do RustDesk"),
+        ("verify_rustdesk_password_tip", "Introduza a palavra-passe que aparece no ecrã do outro computador"),
         ("No need to elevate", "Não é necessário elevar"),
         ("System Sound", "Som do sistema"),
         ("Default", "Predefinido"),

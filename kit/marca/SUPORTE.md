@@ -14,6 +14,8 @@ O cliente executa, vê a janela, te passa o ID e a senha, você conecta, resolve
   confundir com o app dos funcionários.
 - **Tela mínima:** só recebe conexão. A janela é compacta e mostra o ícone, uma instrução curta,
   o **ID** e a **senha**. Não tem campo para conectar a outro PC, menu nem configurações.
+- **Só senha temporária:** a senha permanente fica bloqueada no suporte (tela, IPC e
+  `--password`). No RemoteWork ela continua liberada em Configurações → Segurança.
 
 O build dos funcionários **não muda**: a variante só existe durante a compilação na CI.
 
