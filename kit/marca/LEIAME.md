@@ -24,7 +24,7 @@ Em **Actions**, abra **Hiperion RemoteWork - Windows** e clique em **Run workflo
 gh workflow run hiperion-windows.yml --repo zztrevisan/hiperion-remotework --ref main
 ```
 
-Ao terminar, o instalador fica em **Releases → hiperion** e no artefato `hiperion-instalador` da execução. O arquivo se chama `rustdesk-<versão>-x86_64.exe`, mas ao instalar vira `HiperionRemoteWork.exe`, em `C:\Program Files\HiperionRemoteWork`.
+Ao terminar, o instalador fica em **Releases → hiperion** e no artefato `hiperion-instalador` da execução. O arquivo se chama `HiperionRemoteWork-<versão>-x86_64.exe` e, ao instalar, vira `HiperionRemoteWork.exe`, em `C:\Program Files\HiperionRemoteWork`.
 
 ## Trocar para o nosso servidor
 
