@@ -21,7 +21,7 @@ $Empresa = 'Hiperion'
 $Instalador = ''
 
 # Painel de atividade (opcional). Vazio = o instalador do PC da empresa nao instala o agente.
-$MonitorUrl = ''        # ex.: 'https://painel.hiperion.com.br'
-$MonitorSegredo = ''    # o mesmo MONITOR_SEGREDO do .env do servidor: defina no config.local.ps1
+$MonitorUrl = 'https://hiperion-remotework-painel.vercel.app'        # ex.: 'https://painel.hiperion.com.br'
+$MonitorSegredo = ''    # o mesmo MONITOR_SEGREDO do .env do servidor: defina no config.local.ps1 (nao aqui, este arquivo vai para o Git)
 
 if (Test-Path "$PSScriptRoot\config.local.ps1") { . "$PSScriptRoot\config.local.ps1" }
