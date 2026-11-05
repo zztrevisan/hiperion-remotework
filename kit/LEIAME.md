@@ -16,6 +16,7 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
 | `marca/` | Script que aplica a marca no código do app e guia de compilação no GitHub Actions |
 | `instalar-pc-empresa.ps1` | Roda no PC da empresa: instala, define senha, impede o PC de dormir e salva ID e senha em `acessos.csv` |
 | `instalar-pc-casa.cmd` / `.ps1` | Vai para o funcionário instalar em casa |
+| `instalar-atualizador.ps1` | Adiciona só o atualizador a um PC que já tem o app (sem reinstalar nem mexer na senha) |
 | `GUIA-FUNCIONARIO.md` | Instruções de 1 página para o funcionário |
 
 ## Ordem para colocar no ar
@@ -34,6 +35,16 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
 Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, os dois instaladores criam a tarefa **HiperionRemoteWork Atualizacao**. Ela roda como sistema ao ligar o PC e todo dia às 3h e instala a versão que o administrador liberou no painel (veja [`../servidor/LEIAME.md`](../servidor/LEIAME.md#atualização-dos-apps)). O log fica em `C:\ProgramData\HiperionRemoteWork\atualizador\atualizador.log`.
 
 O PC de casa só recebe o atualizador se for instalado com o `config.local.ps1`, que tem o segredo. A cópia entregue ao funcionário não leva esse arquivo. Por isso, para ter atualização automática em casa, a instalação precisa ser feita pela TI da Hiperion (por acesso remoto ou com o PC em mãos). Sem o segredo, o instalador avisa e instala o app sem o atualizador.
+
+### PCs que já têm o app (instalados antes do atualizador)
+
+Num PC que já roda o app mas não tem a tarefa de atualização, não é preciso reinstalar. Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, abra o PowerShell como administrador e rode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\instalar-atualizador.ps1
+```
+
+Ele cria a tarefa e já roda a primeira verificação, mostrando o `atualizador.log` no fim. Use `-SemRodar` para só criar a tarefa. **Faça primeiro num PC piloto:** a instalação da versão liberada por cima de uma já existente, como sistema, deve ser conferida num PC antes de liberar para todos.
 
 ## Checklist dos PCs da empresa
 - [ ] Na BIOS: **ligar automaticamente após queda de energia** (*Restore on AC Power Loss*)
