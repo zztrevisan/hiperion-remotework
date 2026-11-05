@@ -2,6 +2,11 @@ name: Hiperion Suporte - Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      versao_hiperion:
+        description: "Numero da build Hiperion (vira -h<n> no nome do arquivo)"
+        type: string
+        default: "1"
 
 permissions:
   contents: write
@@ -14,3 +19,4 @@ jobs:
       upload-artifact: true
       upload-tag: "hiperion-suporte"
       variant: "suporte"
+      versao_hiperion: ${{ inputs.versao_hiperion }}

@@ -17,6 +17,11 @@ on:
         # Vazio = build normal do app dos funcionarios.
         type: string
         default: ""
+      versao_hiperion:
+        # Numero da build Hiperion, somado ao nome do arquivo: HiperionRemoteWork-1.5.1-h<n>-x86_64.exe.
+        # O 1.5.1 e a versao do RustDesk e nao muda; este numero sobe a cada release da Hiperion.
+        type: string
+        default: "1"
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -369,7 +374,7 @@ jobs:
           python3 ./generate.py -f ../../hiperion-dist/ -o . -e ../../hiperion-dist/$APP.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/$APP-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/$APP-${{ env.VERSION }}-h${{ inputs.versao_hiperion }}-${{ matrix.job.arch }}.exe
 
       - name: Upload instalador Hiperion
         if: env.UPLOAD_ARTIFACT == 'true' && inputs.variant != 'suporte'

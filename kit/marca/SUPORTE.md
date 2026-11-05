@@ -27,10 +27,10 @@ o cliente saber — isso é o que te protege (LGPD e confiança).
 
 ## Como gerar o executável
 
-1. No GitHub, aba **Actions** → workflow **"Hiperion Suporte - Windows"** → **Run workflow**.
+1. No GitHub, aba **Actions** → workflow **"Hiperion Suporte - Windows"** → **Run workflow**. No campo **Numero da build Hiperion**, informe o número desta build (h1, h2…).
 2. Ao terminar, baixe o executável em um destes lugares:
    - artefato **`hiperion-suporte`** da própria execução; ou
-   - release com a tag **`hiperion-suporte`** (`HiperionSuporte-1.5.1-x86_64.exe`).
+   - release com a tag **`hiperion-suporte`** (`HiperionSuporte-1.5.1-h<n>-x86_64.exe`).
 
 Por baixo, a CI aplica `kit/marca/aplicar-suporte.ps1` sobre o código já marcado, compila o
 empacotador portátil e descarta a alteração. Nada disso é commitado.

@@ -2,6 +2,11 @@ name: Hiperion RemoteWork - Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      versao_hiperion:
+        description: "Numero da build Hiperion (vira -h<n> no nome do arquivo)"
+        type: string
+        default: "1"
 
 permissions:
   contents: write
@@ -13,3 +18,4 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: "hiperion"
+      versao_hiperion: ${{ inputs.versao_hiperion }}

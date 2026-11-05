@@ -75,10 +75,12 @@ Em **Actions**, escolha o workflow e clique em **Run workflow**:
 
 | Workflow | Gera | Onde fica |
 |---|---|---|
-| **Hiperion RemoteWork - Windows** | Instalador do RemoteWork | **Releases → hiperion** e artefato `hiperion-instalador` |
-| **Hiperion Suporte - Windows** | `HiperionSuporte-<versão>-x86_64.exe` | **Releases → hiperion-suporte** e artefato `hiperion-suporte` |
+| **Hiperion RemoteWork - Windows** | `HiperionRemoteWork-1.5.1-h<n>-x86_64.exe` | **Releases → hiperion** e artefato `hiperion-instalador` |
+| **Hiperion Suporte - Windows** | `HiperionSuporte-1.5.1-h<n>-x86_64.exe` | **Releases → hiperion-suporte** e artefato `hiperion-suporte` |
 
 Cada compilação leva cerca de 45 minutos.
+
+No **Run workflow** há o campo **Numero da build Hiperion**. O `1.5.1` é a versão do RustDesk e não muda; o `h<n>` é a numeração da Hiperion — suba esse número a cada release (h1, h2, h3…) para o painel e o nome do arquivo distinguirem uma build da outra.
 
 ## Código-fonte
 
