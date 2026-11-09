@@ -68,6 +68,9 @@ function Install-Atualizador {
         Write-Warning 'Sem MonitorUrl e MonitorSegredo no config: este PC nao vai receber atualizacoes automaticas.'
         return
     }
+    if ($MonitorSegredo -eq 'COLE_AQUI_O_MONITOR_SEGREDO') {
+        throw 'O $MonitorSegredo ainda esta com o texto de exemplo. Cole o MONITOR_SEGREDO real (o mesmo do painel) no config.local.ps1.'
+    }
     Write-Host 'Instalando o atualizador...'
     $pasta = "$env:ProgramData\$NomeApp\atualizador"
     New-Item -ItemType Directory -Force $pasta | Out-Null

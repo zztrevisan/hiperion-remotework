@@ -26,6 +26,9 @@ $ErrorActionPreference = 'Stop'
 if (-not $MonitorUrl -or -not $MonitorSegredo) {
     throw 'Preencha $MonitorUrl no config.ps1 e $MonitorSegredo no config.local.ps1 antes de rodar.'
 }
+if ($MonitorSegredo -eq 'COLE_AQUI_O_MONITOR_SEGREDO') {
+    throw 'O $MonitorSegredo ainda esta com o texto de exemplo. Cole o MONITOR_SEGREDO real (o mesmo do painel) no config.local.ps1 antes de rodar.'
+}
 if (-not (Test-Path $AppExe)) {
     throw "$NomeApp nao esta instalado neste PC ($AppExe). Este script so adiciona o atualizador a um PC que ja tem o app; use instalar-pc-empresa.ps1 ou instalar-pc-casa.ps1 para instalar o app."
 }
