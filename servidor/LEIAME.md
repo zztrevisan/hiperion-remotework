@@ -14,6 +14,28 @@ A máquina precisa ficar sempre ligada, com IP fixo ou DDNS, e sem suspender.
 
 Hbbs, hbbr, painel e Caddy sobem como tarefas agendadas com o Windows, mesmo sem ninguém logado. Para conferir, abra o Agendador de Tarefas e procure por "Hiperion".
 
+## Checklist da máquina do escritório
+
+O servidor do RemoteWork é uma máquina no escritório. Antes de gravar o endereço dela no app, confira:
+
+- [ ] **IP fixo ou DDNS.** Peça IP fixo ao provedor ou configure um DDNS (no roteador ou com um programa na máquina). Sem isso, o endereço muda e os apps perdem o servidor.
+- [ ] **Portas no roteador.** Redirecione 21115/TCP, 21116/TCP **e** UDP e 21117/TCP para o IP interno da máquina (veja a tabela abaixo). Dê a ela um IP fixo na rede interna, para o redirecionamento não apontar para outro PC.
+- [ ] **Não suspende.** Em *Configurações → Sistema → Energia*, deixe suspensão e hibernação em "Nunca". Máquina dormindo é servidor fora do ar.
+- [ ] **Chave pública.** O instalador mostra a chave no fim. Ela também fica em `C:\HiperionServidor\id_ed25519.pub` (uma linha terminando em `=`). Faça backup desse arquivo e do `id_ed25519`.
+
+Com tudo isso pronto, grave o servidor no app:
+
+1. No `kit/config.ps1`, preencha `$ServidorHost` com o IP fixo ou o domínio do DDNS (só o host, sem `http://`) e `$ChaveServidor` com a chave.
+2. No `libs/hbb_common/src/config.rs`, troque as mesmas duas informações:
+   ```rust
+   pub const RENDEZVOUS_SERVERS: &[&str] = &["remoto.hiperion.com.br"];
+   pub const RS_PUB_KEY: &str = "<conteúdo do id_ed25519.pub>";
+   ```
+   É o que o `kit/marca/aplicar-marca.ps1` faz a partir do `config.ps1`. Os dois arquivos precisam ter os mesmos valores.
+3. Faça commit dos dois arquivos e rode o workflow **Hiperion RemoteWork - Windows** para gerar o instalador novo.
+
+O **Hiperion Suporte** não muda: ele continua no servidor público do RustDesk, mesmo com o `config.rs` apontando para o escritório (veja [`../kit/marca/SUPORTE.md`](../kit/marca/SUPORTE.md#servidor)).
+
 ## Teste na Vercel
 
 A pasta `monitor` também sobe na Vercel, para testar a tela. Rode lá `vercel deploy --prod`, com `MONITOR_SEGREDO`, `PAINEL_SENHA`, `DEMO=1` e `DEMO_SENHA_FUNCIONARIO` nas variáveis do projeto. Essa última cria o usuário de teste `funcionario`, ligado ao PC-01.

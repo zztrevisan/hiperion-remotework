@@ -27,7 +27,7 @@ Alterações feitas em 30/10/2026:
 - **Compilação:** workflows reduzidos a Windows x64, com os workflows manuais `hiperion-windows.yml` (RemoteWork) e `hiperion-suporte-windows.yml` (Suporte).
 - **Repositório:** `libs/hbb_common` entra como pasta, não como submódulo, e o `.gitignore` não ignora mais PNG e SVG.
 
-O servidor ainda é o público do RustDesk, só para teste. Ele será trocado pelo servidor próprio da Hiperion.
+O servidor do RemoteWork passa a ser uma máquina no escritório da Hiperion, gravada no app pelo `kit/config.ps1` e pelo `config.rs` (passo a passo em [`servidor/LEIAME.md`](servidor/LEIAME.md#checklist-da-máquina-do-escritório)). Enquanto ela não estiver no ar, o app continua no servidor público do RustDesk. O Hiperion Suporte fica sempre no público.
 
 ## Hiperion Suporte
 

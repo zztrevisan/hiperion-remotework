@@ -53,13 +53,14 @@ Remove-Item "$env:APPDATA\HiperionSuporte" -Recurse -Force -ErrorAction Silently
 
 ## Servidor
 
-Hoje o suporte usa o **servidor público do RustDesk**, igual ao app nesta fase de testes.
-Técnico e cliente precisam estar no **mesmo servidor** para se enxergarem.
+O suporte usa sempre o **servidor público do RustDesk** (o cliente externo só alcança o
+público). O RemoteWork dos funcionários vai para o servidor **interno**, na máquina do escritório
+(veja [`../../servidor/LEIAME.md`](../../servidor/LEIAME.md)).
 
-Quando o servidor **interno** da Hiperion entrar no ar (só para os funcionários), o suporte
-deve continuar no **público** (o cliente externo só alcança o público). Nesse momento:
-
-1. Fixe o servidor público em `kit/marca/aplicar-suporte.ps1` (RENDEZVOUS_SERVERS + RS_PUB_KEY),
-   para a variante de suporte não herdar o servidor interno.
-2. No app dos funcionários, use o **modo de conexão "servidor do cliente"** para falar com o
-   suporte (ver pedido dos dois modos de conexão).
+1. **Feito:** o `kit/marca/aplicar-suporte.ps1` fixa `RENDEZVOUS_SERVERS` e `RS_PUB_KEY` do
+   servidor público. Assim o Suporte não herda o servidor do escritório gravado no `config.rs`.
+2. **Pendente:** técnico e cliente precisam estar no **mesmo servidor** para se enxergarem.
+   Com o RemoteWork no escritório e o Suporte no público, o técnico não alcança o cliente.
+   Falta decidir entre um RemoteWork do técnico no público ou o **modo de conexão "servidor do
+   cliente"** no app dos funcionários. Até lá, o atendimento a clientes só funciona com um app
+   que ainda use o servidor público.
