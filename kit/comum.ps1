@@ -23,8 +23,8 @@ function Assert-Configuracao {
 }
 
 # String de configuracao no formato do RustDesk: JSON -> base64 URL-safe -> invertido.
-# O app com a marca ja vem com servidor e chave embutidos; isso garante o mesmo
-# resultado se um dia o servidor mudar sem recompilar.
+# Aponta o PC para o servidor do config.ps1 mesmo que o .exe tenha sido compilado com
+# outro servidor embutido (ou com o publico do RustDesk), sem precisar recompilar.
 function Get-StringDeConfig {
     $json = @{ host = $ServidorHost; relay = $ServidorHost; api = ''; key = $ChaveServidor } | ConvertTo-Json -Compress
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
