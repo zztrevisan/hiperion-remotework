@@ -3,6 +3,8 @@
 . "$PSScriptRoot\config.ps1"
 
 $AppExe = "$env:ProgramFiles\$NomeApp\$NomeApp.exe"
+$ServidorHost = "$ServidorHost".Trim()
+$ChaveServidor = "$ChaveServidor".Trim()
 
 function Assert-Configuracao {
     if ($ServidorHost -eq 'PUBLICO') { return }
@@ -10,6 +12,13 @@ function Assert-Configuracao {
         if (-not $valor -or $valor -eq 'COLOQUE_AQUI') {
             throw 'Edite o config.ps1 com o endereco e a chave do servidor antes de rodar.'
         }
+    }
+    # mesma regra do kit/marca/aplicar-marca.ps1
+    if ($ServidorHost -notmatch '^[A-Za-z0-9.-]+(:[0-9]{1,5})?$') {
+        throw "ServidorHost invalido no config.ps1: '$ServidorHost'. Use so o host ou IP, opcionalmente com :porta (sem http://)."
+    }
+    if ($ChaveServidor -notmatch '^[A-Za-z0-9+/]{43}=$') {
+        throw 'ChaveServidor invalida no config.ps1: cole o conteudo de id_ed25519.pub (base64 de 44 caracteres terminando em =).'
     }
 }
 
