@@ -27,8 +27,8 @@ if (-not $servidorPublico) {
         if (-not $valor -or $valor -eq 'COLOQUE_AQUI') { throw 'Preencha ServidorHost e ChaveServidor no config.ps1.' }
     }
     # mesma regra do Assert-Configuracao (kit/comum.ps1)
-    if ($ServidorHost -notmatch '^[A-Za-z0-9.-]+(:[0-9]{1,5})?$') {
-        throw "ServidorHost invalido no config.ps1: '$ServidorHost'. Use so o host ou IP, opcionalmente com :porta (sem http://)."
+    if ($ServidorHost -notmatch '^[A-Za-z0-9.-]+$') {
+        throw "ServidorHost invalido no config.ps1: '$ServidorHost'. Use so o host ou IP, sem porta e sem http://."
     }
     if ($ChaveServidor -notmatch '^[A-Za-z0-9+/]{43}=$') {
         throw 'ChaveServidor invalida no config.ps1: cole o conteudo de id_ed25519.pub (base64 de 44 caracteres terminando em =).'
