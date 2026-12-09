@@ -13,8 +13,8 @@
       e ignora --install / --silent-install / --update.
     - Titulo visivel vira "Hiperion Suporte".
 
-  O servidor fica fixo no publico do RustDesk, mesmo com o codigo base apontando para o
-  servidor do escritorio: o cliente externo so alcanca o publico.
+  O servidor e o mesmo do codigo base (o do escritorio, gravado pelo aplicar-marca): tecnico
+  e cliente precisam estar no mesmo servidor para se enxergarem.
 .EXAMPLE
   .\aplicar-suporte.ps1 -Repo .
 #>
@@ -44,10 +44,6 @@ Write-Host "Aplicando variante de SUPORTE em $Repo"
 # Nome do app (pasta de config isolada do app dos funcionarios)
 $config = 'libs\hbb_common\src\config.rs'
 Edit-Arquivo $config 'APP_NAME: RwLock<String> = RwLock::new\("HiperionRemoteWork"' 'APP_NAME: RwLock<String> = RwLock::new("HiperionSuporte"'
-
-# Servidor publico do RustDesk: nao herda o servidor do escritorio que o aplicar-marca embute
-Edit-Arquivo $config 'pub const RENDEZVOUS_SERVERS: &\[&str\] = &\[[^\]]*\];' 'pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];'
-Edit-Arquivo $config 'pub const RS_PUB_KEY: &str = "[^"]*";' 'pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";'
 
 # So portatil: sem instalar, sem --install / --silent-install / --update
 Edit-Arquivo $config 'pub fn is_disable_installation\(\) -> bool \{\s*is_some_hard_opton\("disable-installation"\)\s*\}' "pub fn is_disable_installation() -> bool {`n    true`n}"

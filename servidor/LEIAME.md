@@ -34,7 +34,7 @@ Com tudo isso pronto, grave o servidor no app:
    É o que o `kit/marca/aplicar-marca.ps1` faz a partir do `config.ps1`. Os dois arquivos precisam ter os mesmos valores.
 3. Faça commit dos dois arquivos e rode o workflow **Hiperion RemoteWork - Windows** para gerar o instalador novo.
 
-O **Hiperion Suporte** não muda: ele continua no servidor público do RustDesk, mesmo com o `config.rs` apontando para o escritório (veja [`../kit/marca/SUPORTE.md`](../kit/marca/SUPORTE.md#servidor)).
+O **Hiperion Suporte** usa o mesmo servidor, então as portas abertas também atendem os clientes (veja [`../kit/marca/SUPORTE.md`](../kit/marca/SUPORTE.md#servidor)).
 
 ## Teste na Vercel
 

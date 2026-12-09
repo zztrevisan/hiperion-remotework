@@ -53,14 +53,7 @@ Remove-Item "$env:APPDATA\HiperionSuporte" -Recurse -Force -ErrorAction Silently
 
 ## Servidor
 
-O suporte usa sempre o **servidor público do RustDesk** (o cliente externo só alcança o
-público). O RemoteWork dos funcionários vai para o servidor **interno**, na máquina do escritório
-(veja [`../../servidor/LEIAME.md`](../../servidor/LEIAME.md)).
-
-1. **Feito:** o `kit/marca/aplicar-suporte.ps1` fixa `RENDEZVOUS_SERVERS` e `RS_PUB_KEY` do
-   servidor público. Assim o Suporte não herda o servidor do escritório gravado no `config.rs`.
-2. **Pendente:** técnico e cliente precisam estar no **mesmo servidor** para se enxergarem.
-   Com o RemoteWork no escritório e o Suporte no público, o técnico não alcança o cliente.
-   Falta decidir entre um RemoteWork do técnico no público ou o **modo de conexão "servidor do
-   cliente"** no app dos funcionários. Até lá, o atendimento a clientes só funciona com um app
-   que ainda use o servidor público.
+O suporte usa o **mesmo servidor do RemoteWork**: o do escritório, gravado no `config.rs` pelo
+`kit/marca/aplicar-marca.ps1` (veja [`../../servidor/LEIAME.md`](../../servidor/LEIAME.md)).
+Técnico e cliente precisam estar no mesmo servidor para se enxergarem, e o cliente externo
+alcança o servidor pela internet, pelas mesmas portas abertas para os funcionários.
