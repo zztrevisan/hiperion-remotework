@@ -7,7 +7,7 @@
 $ServidorHost = 'PUBLICO'
 
 # Conteudo do arquivo data/id_ed25519.pub do servidor (uma linha, termina com '=')
-$ChaveServidor = 'COLOQUE_AQUI'
+$ChaveServidor = 'pyVwQCcEy3uy3zODFL3zewGHuvh77X0dGjewXZzYr+c='
 
 # Nome do app com a marca. So letras e numeros, SEM espaco: vira o nome do .exe,
 # da pasta em Arquivos de Programas, do servico do Windows e do link "nome://".
