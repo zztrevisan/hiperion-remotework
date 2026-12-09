@@ -45,6 +45,9 @@ trocar('flutter/linux/my_application.cc', '_set_title(window, "rustdesk")', f'_s
 for arquivo in ['res/rustdesk.service', 'res/rustdesk.desktop', 'res/rustdesk-link.desktop',
                 'res/DEBIAN/preinst', 'res/DEBIAN/postinst', 'res/DEBIAN/prerm', 'res/DEBIAN/postrm']:
     trocar_regex(arquivo, r'\brustdesk\b', NOME)
+# o repositorio guarda esses scripts sem o bit de execucao, e o dpkg-deb recusa assim
+for arquivo in ['preinst', 'postinst', 'prerm', 'postrm']:
+    (repo / 'res/DEBIAN' / arquivo).chmod(0o755)
 trocar('res/rustdesk.service', 'Description=RustDesk', f'Description={TITULO}')
 trocar('res/rustdesk.desktop', 'Name=RustDesk', f'Name={TITULO}')
 trocar('res/rustdesk-link.desktop', 'Name=RustDesk', f'Name={TITULO}')
