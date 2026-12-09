@@ -1,0 +1,95 @@
+# Troca o nome "rustdesk" do pacote .deb pelo nome do app, antes do build do Linux na CI.
+# O codigo Linux chama o servico, o binario e o atalho pelo nome do app em minusculas
+# (systemctl enable hiperionremotework, grep 'hiperionremotework --server'...), entao o pacote
+# precisa usar esse nome tambem. Nada disso fica no repositorio: a CI descarta no fim.
+# Uso: python3 aplicar-linux.py <pasta do repositorio>
+import re
+import sys
+from pathlib import Path
+
+NOME = 'hiperionremotework'
+TITULO = 'Hiperion RemoteWork'
+
+repo = Path(sys.argv[1])
+falhas = []
+
+
+def trocar(relativo, antigo, novo, minimo=1):
+    caminho = repo / relativo
+    texto = caminho.read_text(encoding='utf-8')
+    n = texto.count(antigo)
+    if n < minimo:
+        falhas.append(f'{relativo}: nao achei {antigo!r}')
+        return
+    caminho.write_text(texto.replace(antigo, novo), encoding='utf-8')
+
+
+def trocar_regex(relativo, padrao, novo, minimo=1):
+    caminho = repo / relativo
+    texto = caminho.read_text(encoding='utf-8')
+    texto, n = re.subn(padrao, novo, texto)
+    if n < minimo:
+        falhas.append(f'{relativo}: nao achei {padrao!r}')
+        return
+    caminho.write_text(texto, encoding='utf-8')
+
+
+# nome do executavel do Flutter e o icone da janela
+trocar('flutter/linux/CMakeLists.txt', 'set(BINARY_NAME "rustdesk")', f'set(BINARY_NAME "{NOME}")')
+trocar('flutter/linux/my_application.cc', 'gtk_icon_theme_load_icon(theme, "rustdesk"',
+       f'gtk_icon_theme_load_icon(theme, "{NOME}"')
+trocar('flutter/linux/my_application.cc', '_set_title(header_bar, "rustdesk")', f'_set_title(header_bar, "{TITULO}")')
+trocar('flutter/linux/my_application.cc', '_set_title(window, "rustdesk")', f'_set_title(window, "{TITULO}")')
+
+# servico systemd, atalhos e scripts do pacote: o nome em minusculas vira o do app
+for arquivo in ['res/rustdesk.service', 'res/rustdesk.desktop', 'res/rustdesk-link.desktop',
+                'res/DEBIAN/preinst', 'res/DEBIAN/postinst', 'res/DEBIAN/prerm', 'res/DEBIAN/postrm']:
+    trocar_regex(arquivo, r'\brustdesk\b', NOME)
+trocar('res/rustdesk.service', 'Description=RustDesk', f'Description={TITULO}')
+trocar('res/rustdesk.desktop', 'Name=RustDesk', f'Name={TITULO}')
+trocar('res/rustdesk-link.desktop', 'Name=RustDesk', f'Name={TITULO}')
+
+# so o empacotamento do .deb do Flutter; librustdesk.so continua com o nome original
+build = repo / 'build.py'
+texto = build.read_text(encoding='utf-8')
+inicio = texto.find('def build_flutter_deb(')
+fim = texto.find('\ndef ', inicio + 1)
+controle_ini = texto.find('def generate_control_file(')
+controle_fim = texto.find('\ndef ', controle_ini + 1)
+if min(inicio, fim, controle_ini, controle_fim) < 0:
+    sys.exit('Nao achei build_flutter_deb/generate_control_file no build.py: o RustDesk mudou.')
+
+deb = texto[inicio:fim]
+for antigo, novo in [
+    ('rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/\')',
+     f'rustdesk.service tmpdeb/usr/share/{NOME}/files/systemd/{NOME}.service\')'),
+    ('usr/share/rustdesk', f'usr/share/{NOME}'),
+    ('usr/bin/rustdesk', f'usr/bin/{NOME}'),
+    ('apps/rustdesk.png', f'apps/{NOME}.png'),
+    ('apps/rustdesk.svg', f'apps/{NOME}.svg'),
+    ('applications/rustdesk.desktop', f'applications/{NOME}.desktop'),
+    ('applications/rustdesk-link.desktop', f'applications/{NOME}-link.desktop'),
+]:
+    if antigo not in deb:
+        falhas.append(f'build.py (build_flutter_deb): nao achei {antigo!r}')
+    deb = deb.replace(antigo, novo)
+
+controle = texto[controle_ini:controle_fim]
+for antigo, novo in [
+    ('Package: rustdesk', f'Package: {NOME}'),
+    ('Maintainer: rustdesk <info@rustdesk.com>', 'Maintainer: Hiperion Assessoria Contabil'),
+    ('Homepage: https://rustdesk.com\n', ''),
+    ('Description: A remote control software.', f'Description: {TITULO}, acesso remoto da Hiperion (baseado no RustDesk).'),
+]:
+    if antigo not in controle:
+        falhas.append(f'build.py (generate_control_file): nao achei {antigo!r}')
+    controle = controle.replace(antigo, novo)
+
+partes = sorted([(inicio, fim, deb), (controle_ini, controle_fim, controle)], reverse=True)
+for a, b, novo in partes:
+    texto = texto[:a] + novo + texto[b:]
+build.write_text(texto, encoding='utf-8')
+
+if falhas:
+    sys.exit('aplicar-linux.py: o RustDesk mudou, revise:\n  ' + '\n  '.join(falhas))
+print('Nomes do pacote Linux trocados para', NOME)

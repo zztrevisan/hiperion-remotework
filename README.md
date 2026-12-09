@@ -24,7 +24,7 @@ Alterações feitas em 30/10/2026:
 - **Links e termos:** links de privacidade, site, preços e acordo de licença do RustDesk removidos da interface. A instalação mostra um aviso da Hiperion. O Sobre mostra a autoria de Guilherme Trevisan e mantém o crédito e o copyright do RustDesk.
 - **Pedido de senha:** ao conectar, o texto não cita mais o nome do app ("Digite a senha que aparece na tela do outro computador").
 - **Instalação:** o instalador agora renomeia o `.exe` para o nome do app, como a rotina de atualização já fazia.
-- **Compilação:** workflows reduzidos a Windows x64, com os workflows manuais `hiperion-windows.yml` (RemoteWork) e `hiperion-suporte-windows.yml` (Suporte).
+- **Compilação:** workflows reduzidos a Windows x64, com os workflows manuais `hiperion-windows.yml` (RemoteWork) e `hiperion-suporte-windows.yml` (Suporte). O `hiperion-linux.yml` gera o `.deb` do RemoteWork para Linux x86_64; na CI, o [`kit/marca/aplicar-linux.py`](kit/marca/aplicar-linux.py) troca os nomes do pacote (`rustdesk` → `hiperionremotework`).
 - **Repositório:** `libs/hbb_common` entra como pasta, não como submódulo, e o `.gitignore` não ignora mais PNG e SVG.
 
 O servidor ainda é o público do RustDesk, só para teste. Ele será trocado pelo servidor próprio da Hiperion.
@@ -77,6 +77,7 @@ Em **Actions**, escolha o workflow e clique em **Run workflow**:
 |---|---|---|
 | **Hiperion RemoteWork - Windows** | `HiperionRemoteWork-1.5.1-h<n>-x86_64.exe` | **Releases → hiperion** e artefato `hiperion-instalador` |
 | **Hiperion Suporte - Windows** | `HiperionSuporte-1.5.1-h<n>-x86_64.exe` | **Releases → hiperion-suporte** e artefato `hiperion-suporte` |
+| **Hiperion RemoteWork - Linux** | `HiperionRemoteWork-1.5.1-h<n>-x86_64.deb` (Ubuntu, Debian, Mint) | **Releases → hiperion-linux** e artefato `hiperion-linux` |
 
 Cada compilação leva cerca de 45 minutos.
 
