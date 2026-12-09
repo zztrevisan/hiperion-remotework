@@ -18,7 +18,15 @@ Hbbs, hbbr, painel e Caddy sobem como tarefas agendadas com o Windows, mesmo sem
 
 A pasta `monitor` também sobe na Vercel, para testar a tela. Rode lá `vercel deploy --prod`, com `MONITOR_SEGREDO`, `PAINEL_SENHA`, `DEMO=1` e `DEMO_SENHA_FUNCIONARIO` nas variáveis do projeto. Essa última cria o usuário de teste `funcionario`, ligado ao PC-01.
 
-A Vercel não tem disco: o banco fica em `/tmp` e some quando a função reinicia. Por isso, usuários e fotos não ficam guardados, e o `DEMO=1` mostra PCs de exemplo. Não serve para produção nem para receber os agentes.
+A Vercel não tem disco. Sem banco externo, o banco fica em `/tmp` e some quando a função reinicia; use só para demonstração, com `DEMO=1`.
+
+Para usar de verdade na Vercel, coloque o banco no **Turso**:
+
+1. Crie um banco em [turso.tech](https://turso.tech) (região mais perto do Brasil) e gere um token para ele.
+2. Nas variáveis do projeto na Vercel, coloque `TURSO_URL` (ex.: `libsql://hiperion-painel-org.turso.io`) e `TURSO_TOKEN`. Tire o `DEMO=1`.
+3. Publique de novo. Usuários, sinais, justificativas e fotos passam a ficar guardados.
+
+**Login no app:** o RemoteWork pede o usuário e a senha do painel antes de usar o acesso remoto (o Suporte não pede). O endereço do painel vai no app pelo `$MonitorUrl` do `kit/config.ps1`, gravado pelo `aplicar-marca.ps1` em `flutter/lib/hiperion/config.dart`. O PC do escritório continua recebendo conexões sem ninguém logado no app. Se o painel sair do ar, quem entrou nas últimas 12 horas continua usando.
 
 ## Portas que precisam estar abertas para a internet
 
