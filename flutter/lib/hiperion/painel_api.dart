@@ -88,6 +88,10 @@ class PainelApi {
       (await _pedir('POST', '/api/almoco', {'iniciar': iniciar}))['almocando'] ==
       true;
 
+  static Future<bool> ponto(bool entrar) async =>
+      (await _pedir('POST', '/api/ponto', {'entrar': entrar}))['noPonto'] ==
+      true;
+
   static Future<void> justificar(
       {required String dia,
       required int minutos,

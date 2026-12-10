@@ -73,8 +73,8 @@ Widget _cabecalhoTabela(BuildContext context, List<(String, int)> colunas) {
   );
 }
 
-BoxDecoration _linhaTopo(BuildContext context) => BoxDecoration(
-    border: Border(top: BorderSide(color: corLinha(context))));
+BoxDecoration _linhaTopo(BuildContext context) =>
+    BoxDecoration(border: Border(top: BorderSide(color: corLinha(context))));
 
 // ---------------------------------------------------------------- Justificativas
 
@@ -102,8 +102,7 @@ class _JustificativasPageState
         context: context,
         builder: (ctx) => Dialog(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(
-                child: InteractiveViewer(child: Image.memory(bytes))),
+            Flexible(child: InteractiveViewer(child: Image.memory(bytes))),
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Fechar')),
@@ -165,47 +164,54 @@ class _JustificativasPageState
 
   Widget _cartao(dynamic j) {
     final id = _int(j['id']);
+    final botoes = Row(mainAxisSize: MainAxisSize.min, children: [
+      OutlinedButton(
+          onPressed: () => _recusar(id), child: const Text('Recusar')),
+      const SizedBox(width: 8),
+      ElevatedButton(
+        style: ElevatedButton.styleFrom(
+            backgroundColor: corEtiqueta('presencial'),
+            foregroundColor: Colors.white),
+        onPressed: () => executar(() => PainelApi.decidir(id, true, ''),
+            sucesso: 'Justificativa aprovada.'),
+        child: const Text('Aprovar'),
+      ),
+    ]);
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${j['autor']}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+        Text(
+            '${j['pc']} · ${diaLegivel('${j['dia']}')} · ${j['minutos']} min · enviada ${dataHora(j['criada'])}',
+            style: TextStyle(fontSize: 12, color: corSuave(context))),
+        const SizedBox(height: 6),
+        Text('${j['motivo']}'),
+        if (_sim(j['temAnexo']))
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => _verAnexo(id),
+            icon: const Icon(Icons.image_outlined, size: 18),
+            label: const Text('Ver comprovante'),
+          ),
+      ],
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
           color: corCaixa(context), borderRadius: BorderRadius.circular(10)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${j['autor']}',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w500)),
-              Text(
-                  '${j['pc']} · ${diaLegivel('${j['dia']}')} · ${j['minutos']} min · enviada ${dataHora(j['criada'])}',
-                  style: TextStyle(fontSize: 12, color: corSuave(context))),
-              const SizedBox(height: 6),
-              Text('${j['motivo']}'),
-              if (_sim(j['temAnexo']))
-                TextButton.icon(
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: () => _verAnexo(id),
-                  icon: const Icon(Icons.image_outlined, size: 18),
-                  label: const Text('Ver comprovante'),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        OutlinedButton(
-            onPressed: () => _recusar(id), child: const Text('Recusar')),
-        const SizedBox(width: 8),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-              backgroundColor: corEtiqueta('presencial'),
-              foregroundColor: Colors.white),
-          onPressed: () => executar(() => PainelApi.decidir(id, true, ''),
-              sucesso: 'Justificativa aprovada.'),
-          child: const Text('Aprovar'),
-        ),
-      ]),
+      child: responsivo((estreito) => estreito
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              info,
+              const SizedBox(height: 10),
+              Align(alignment: Alignment.centerRight, child: botoes),
+            ])
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: info),
+              const SizedBox(width: 12),
+              botoes,
+            ])),
     );
   }
 }
@@ -290,6 +296,7 @@ class _RelatorioPageState
           ('No escritório', 2),
           ('Almoço', 2),
           ('Média de almoço', 2),
+          ('Ponto', 2),
           ('Justificativas', 3),
         ];
         Widget linha(List<String> cel, {bool negrito = false}) => Container(
@@ -301,8 +308,9 @@ class _RelatorioPageState
                       flex: colunas[i].$2,
                       child: Text(cel[i],
                           style: TextStyle(
-                              fontWeight:
-                                  negrito ? FontWeight.w500 : FontWeight.normal))),
+                              fontWeight: negrito
+                                  ? FontWeight.w500
+                                  : FontWeight.normal))),
               ]),
             );
         return ListView(
@@ -312,32 +320,44 @@ class _RelatorioPageState
                 'Ausente conta depois de ${d['minutosAusente']} minutos sem uso. Gerado em ${dataHora(d['geradoEm'])}.',
                 style: TextStyle(fontSize: 12, color: corSuave(context))),
             const SizedBox(height: 8),
-            _cabecalhoTabela(context, colunas),
-            for (final l in linhas)
-              linha([
-                '${l['funcionario']}\n${l['pc']}',
-                '${l['diasRemotos']}',
-                tempo(l['ativo']),
-                tempo(l['ausente']),
-                tempo(l['justificado']),
-                tempo(l['presencial']),
-                tempo(l['almoco']),
-                _int(l['diasRemotos']) > 0
-                    ? tempo(_int(l['almoco']) / _int(l['diasRemotos']))
-                    : '—',
-                '${l['aprovadas']} aprovadas · ${l['pendentes']} pendentes · ${l['recusadas']} recusadas',
-              ]),
-            linha([
-              'Total',
-              '${soma('diasRemotos')}',
-              tempo(soma('ativo')),
-              tempo(soma('ausente')),
-              tempo(soma('justificado')),
-              tempo(soma('presencial')),
-              tempo(soma('almoco')),
-              '',
-              '${soma('aprovadas')} aprovadas',
-            ], negrito: true),
+            LayoutBuilder(builder: (context, c) {
+              final tabela = Column(children: [
+                _cabecalhoTabela(context, colunas),
+                for (final l in linhas)
+                  linha([
+                    '${l['funcionario']}\n${l['pc']}',
+                    '${l['diasRemotos']}',
+                    tempo(l['ativo']),
+                    tempo(l['ausente']),
+                    tempo(l['justificado']),
+                    tempo(l['presencial']),
+                    tempo(l['almoco']),
+                    _int(l['diasRemotos']) > 0
+                        ? tempo(_int(l['almoco']) / _int(l['diasRemotos']))
+                        : '—',
+                    tempo(l['ponto']),
+                    '${l['aprovadas']} aprovadas · ${l['pendentes']} pendentes · ${l['recusadas']} recusadas',
+                  ]),
+                linha([
+                  'Total',
+                  '${soma('diasRemotos')}',
+                  tempo(soma('ativo')),
+                  tempo(soma('ausente')),
+                  tempo(soma('justificado')),
+                  tempo(soma('presencial')),
+                  tempo(soma('almoco')),
+                  '',
+                  tempo(soma('ponto')),
+                  '${soma('aprovadas')} aprovadas',
+                ], negrito: true),
+              ]);
+              const minima = 1000.0;
+              if (c.maxWidth >= minima) return tabela;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(width: minima, child: tabela),
+              );
+            }),
           ],
         );
       }),
@@ -363,9 +383,8 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
     final usuarios = await PainelApi.usuarios();
     try {
       final painel = await PainelApi.painel();
-      _pcs = [
-        for (final p in (painel['pcs'] as List? ?? [])) '${p['pc']}'
-      ]..sort();
+      _pcs = [for (final p in (painel['pcs'] as List? ?? [])) '${p['pc']}']
+        ..sort();
     } catch (_) {}
     return usuarios;
   }
@@ -440,7 +459,8 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Cancelar')),
-            ElevatedButton(onPressed: criar, child: const Text('Criar usuário')),
+            ElevatedButton(
+                onPressed: criar, child: const Text('Criar usuário')),
           ],
         );
       }),
@@ -555,47 +575,78 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               children: [
-                _cabecalhoTabela(context,
-                    [('Nome', 4), ('Usuário', 3), ('Perfil', 2), ('PC', 3)]),
-                for (final u in lista)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: _linhaTopo(context),
-                    child: Row(children: [
-                      Expanded(flex: 4, child: Text('${u['nome']}')),
-                      Expanded(flex: 3, child: Text('${u['usuario']}')),
-                      Expanded(
-                          flex: 2,
-                          child: Text(_sim(u['admin'])
-                              ? 'Administrador'
-                              : 'Funcionário')),
-                      Expanded(
-                          flex: 3,
-                          child: Text(u['pc'] is String ? u['pc'] : '—',
-                              style: TextStyle(
-                                  color: u['pc'] is String
-                                      ? null
-                                      : corSuave(context)))),
-                      PopupMenuButton<String>(
-                        tooltip: 'Ações',
-                        icon: const Icon(Icons.more_vert, size: 18),
-                        onSelected: (v) {
-                          if (v == 'pc') _ligarPc(u);
-                          if (v == 'senha') _redefinir(u);
-                          if (v == 'remover') _remover(u);
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                              value: 'pc', child: Text('Ligar PC')),
-                          const PopupMenuItem(
-                              value: 'senha', child: Text('Redefinir senha')),
-                          if (u['usuario'] != eu)
-                            const PopupMenuItem(
-                                value: 'remover', child: Text('Remover')),
-                        ],
-                      ),
-                    ]),
-                  ),
+                responsivo((estreito) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!estreito)
+                            _cabecalhoTabela(context, [
+                              ('Nome', 4),
+                              ('Usuário', 3),
+                              ('Perfil', 2),
+                              ('PC', 3)
+                            ]),
+                          for (final u in lista)
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              decoration: _linhaTopo(context),
+                              child: Row(children: [
+                                if (estreito)
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${u['nome']}'),
+                                        Text(
+                                            '${u['usuario']} · ${_sim(u['admin']) ? 'Administrador' : 'Funcionário'} · ${u['pc'] is String ? u['pc'] : 'sem PC'}',
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                color: corSuave(context))),
+                                      ],
+                                    ),
+                                  )
+                                else ...[
+                                  Expanded(
+                                      flex: 4, child: Text('${u['nome']}')),
+                                  Expanded(
+                                      flex: 3, child: Text('${u['usuario']}')),
+                                  Expanded(
+                                      flex: 2,
+                                      child: Text(_sim(u['admin'])
+                                          ? 'Administrador'
+                                          : 'Funcionário')),
+                                  Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                          u['pc'] is String ? u['pc'] : '—',
+                                          style: TextStyle(
+                                              color: u['pc'] is String
+                                                  ? null
+                                                  : corSuave(context)))),
+                                ],
+                                PopupMenuButton<String>(
+                                  tooltip: 'Ações',
+                                  icon: const Icon(Icons.more_vert, size: 18),
+                                  onSelected: (v) {
+                                    if (v == 'pc') _ligarPc(u);
+                                    if (v == 'senha') _redefinir(u);
+                                    if (v == 'remover') _remover(u);
+                                  },
+                                  itemBuilder: (_) => [
+                                    const PopupMenuItem(
+                                        value: 'pc', child: Text('Ligar PC')),
+                                    const PopupMenuItem(
+                                        value: 'senha',
+                                        child: Text('Redefinir senha')),
+                                    if (u['usuario'] != eu)
+                                      const PopupMenuItem(
+                                          value: 'remover',
+                                          child: Text('Remover')),
+                                  ],
+                                ),
+                              ]),
+                            ),
+                        ])),
               ],
             )),
     );
@@ -659,57 +710,99 @@ class _AtualizacoesPageState
                   'Nenhuma. Os PCs não instalam nada até você liberar uma versão.',
                   style: TextStyle(color: corSuave(context)))
             else
-              Row(children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${lib['nome']}',
-                          style: const TextStyle(fontWeight: FontWeight.w500)),
-                      Text(
-                          'Liberada em ${dataHora(lib['liberadaEm'])} por ${lib['liberadaPor']}',
-                          style: TextStyle(
-                              fontSize: 12, color: corSuave(context))),
-                    ],
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: () => _liberar(null,
-                      'Os PCs param de receber esta versão. Quem já instalou continua com ela. Confirmar?'),
-                  child: const Text('Tirar liberação'),
-                ),
-              ]),
+              Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${lib['nome']}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w500)),
+                        Text(
+                            'Liberada em ${dataHora(lib['liberadaEm'])} por ${lib['liberadaPor']}',
+                            style: TextStyle(
+                                fontSize: 12, color: corSuave(context))),
+                      ],
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _liberar(null,
+                          'Os PCs param de receber esta versão. Quem já instalou continua com ela. Confirmar?'),
+                      child: const Text('Tirar liberação'),
+                    ),
+                  ]),
             _titulo('Versões no GitHub'),
             if (disponiveis.isEmpty)
               Text('Nenhum instalador do RemoteWork no release.',
                   style: TextStyle(color: corSuave(context)))
-            else ...[
-              _cabecalhoTabela(context, [
-                ('Arquivo', 5),
-                ('Compilado em', 3),
-                ('Tamanho', 2),
-                ('', 3)
-              ]),
-              for (var i = 0; i < disponiveis.length; i++)
-                _versao(disponiveis[i], i == 0, lib),
-            ],
+            else
+              responsivo((estreito) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!estreito)
+                          _cabecalhoTabela(context, [
+                            ('Arquivo', 5),
+                            ('Compilado em', 3),
+                            ('Tamanho', 2),
+                            ('', 3)
+                          ]),
+                        for (var i = 0; i < disponiveis.length; i++)
+                          _versao(disponiveis[i], i == 0, lib, estreito),
+                      ])),
             _titulo('PCs'),
             if (pcs.isEmpty)
               Text('Nenhum PC conferiu ainda.',
                   style: TextStyle(color: corSuave(context)))
-            else ...[
-              _cabecalhoTabela(context,
-                  [('PC', 4), ('Situação', 5), ('Última conferência', 3)]),
-              for (final p in pcs) _pc(p, lib),
-            ],
+            else
+              responsivo((estreito) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!estreito)
+                          _cabecalhoTabela(context, [
+                            ('PC', 4),
+                            ('Situação', 5),
+                            ('Última conferência', 3)
+                          ]),
+                        for (final p in pcs) _pc(p, lib, estreito),
+                      ])),
           ],
         );
       }),
     );
   }
 
-  Widget _versao(dynamic v, bool maisNova, Map<String, dynamic>? lib) {
+  Widget _versao(
+      dynamic v, bool maisNova, Map<String, dynamic>? lib, bool estreito) {
     final liberada = lib != null && _int(lib['id']) == _int(v['id']);
+    final acao = liberada
+        ? Etiqueta('liberada', corEtiqueta('presencial'))
+        : TextButton(
+            onPressed: () => _liberar(_int(v['id']),
+                'Os PCs vão instalar ${v['nome']} na próxima conferência. Confirmar?'),
+            child: const Text('Liberar para os PCs'));
+    if (estreito) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: _linhaTopo(context),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${v['nome']}${maisNova ? '  (mais nova)' : ''}'),
+                Text('${dataHora(v['criadoEm'])} · ${tamanho(v['tamanho'])}',
+                    style: TextStyle(fontSize: 12, color: corSuave(context))),
+              ],
+            ),
+          ),
+          acao,
+        ]),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: _linhaTopo(context),
@@ -728,21 +821,13 @@ class _AtualizacoesPageState
         Expanded(flex: 2, child: Text(tamanho(v['tamanho']))),
         Expanded(
           flex: 3,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: liberada
-                ? Etiqueta('liberada', corEtiqueta('presencial'))
-                : TextButton(
-                    onPressed: () => _liberar(_int(v['id']),
-                        'Os PCs vão instalar ${v['nome']} na próxima conferência. Confirmar?'),
-                    child: const Text('Liberar para os PCs')),
-          ),
+          child: Align(alignment: Alignment.centerLeft, child: acao),
         ),
       ]),
     );
   }
 
-  Widget _pc(dynamic p, Map<String, dynamic>? lib) {
+  Widget _pc(dynamic p, Map<String, dynamic>? lib, bool estreito) {
     final Widget selo;
     if (!_sim(p['ok'])) {
       selo = const Etiqueta('falhou', Color(0xFFA33A3A));
@@ -750,6 +835,29 @@ class _AtualizacoesPageState
       selo = Etiqueta('atualizado', corEtiqueta('presencial'));
     } else {
       selo = Etiqueta('versão anterior', corEtiqueta('ausente'));
+    }
+    final mensagem = p['mensagem'] is String ? p['mensagem'] as String : '';
+    if (estreito) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: _linhaTopo(context),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${p['pc']}'),
+                Text(
+                    [dataHora(p['quando']), if (mensagem.isNotEmpty) mensagem]
+                        .join(' · '),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: corSuave(context))),
+              ],
+            ),
+          ),
+          selo,
+        ]),
+      );
     }
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -766,8 +874,7 @@ class _AtualizacoesPageState
                   padding: const EdgeInsets.only(left: 8),
                   child: Text('${p['mensagem']}',
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          TextStyle(fontSize: 12, color: corSuave(context))),
+                      style: TextStyle(fontSize: 12, color: corSuave(context))),
                 ),
               ),
           ]),

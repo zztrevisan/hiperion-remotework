@@ -115,7 +115,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           }
         },
       ),
-      if (!isIncomingOnly) const HiperionRodape(),
     ];
     if (isIncomingOnly) {
       children.addAll([
@@ -141,14 +140,26 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           children: [
             Column(
               children: [
-                SingleChildScrollView(
-                  controller: _leftPaneScrollController,
-                  child: Column(
-                    key: _childKey,
-                    children: children,
+                if (isIncomingOnly)
+                  SingleChildScrollView(
+                    controller: _leftPaneScrollController,
+                    child: Column(
+                      key: _childKey,
+                      children: children,
+                    ),
                   ),
-                ),
-                Expanded(child: Container())
+                if (isIncomingOnly) Expanded(child: Container()),
+                if (!isIncomingOnly)
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _leftPaneScrollController,
+                      child: Column(
+                        key: _childKey,
+                        children: children,
+                      ),
+                    ),
+                  ),
+                if (!isIncomingOnly) const HiperionRodape(),
               ],
             ),
             if (isOutgoingOnly)

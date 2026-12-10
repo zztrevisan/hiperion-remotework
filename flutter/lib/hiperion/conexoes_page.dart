@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -40,7 +39,7 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     super.initState();
     bind.mainGetLastRemoteId().then((id) {
       if (mounted && _id.text.isEmpty && id.isNotEmpty) {
-        _id.text = formatID(id);
+        _id.text = id;
       }
     });
     _carregar();
@@ -103,8 +102,8 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
 
   Future<void> _remover(Peer p) async {
     if (!await confirmar(context, 'Tirar da lista',
-        'Tirar ${_nome(p)} dos recentes? O PC não é afetado.',
-        sim: 'Tirar')) return;
+        'Tirar ${_nome(p)} dos recentes? O PC não é afetado.', sim: 'Tirar'))
+      return;
     await bind.mainRemovePeer(id: p.id);
     await _carregar();
   }
@@ -115,7 +114,7 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
       return '${p.username}@${p.hostname}';
     }
     if (p.hostname.isNotEmpty) return p.hostname;
-    return formatID(p.id);
+    return p.id;
   }
 
   @override
@@ -164,7 +163,6 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
       Expanded(
         child: TextField(
           controller: _id,
-          inputFormatters: [IDTextInputFormatter()],
           style: const TextStyle(fontSize: 18),
           onSubmitted: (_) => _conectar(_idDigitado),
           decoration: InputDecoration(
@@ -231,31 +229,41 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
       );
     }
 
+    final pilulas = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        pilula(_Lista.recentes, 'Recentes'),
+        pilula(_Lista.favoritos, 'Favoritos'),
+        pilula(_Lista.rede, 'Na rede'),
+      ]),
+    );
     return Row(children: [
-      pilula(_Lista.recentes, 'Recentes'),
-      pilula(_Lista.favoritos, 'Favoritos'),
-      pilula(_Lista.rede, 'Na rede'),
-      const Spacer(),
       if (_buscando)
-        SizedBox(
-          width: 200,
-          child: TextField(
-            controller: _busca,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Buscar por nome ou ID',
-              isDense: true,
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.close, size: 16),
-                onPressed: () => setState(() {
-                  _busca.clear();
-                  _buscando = false;
-                }),
+        Flexible(flex: 2, child: pilulas)
+      else
+        Expanded(child: pilulas),
+      if (_buscando)
+        Flexible(
+            flex: 3,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: TextField(
+                controller: _busca,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Buscar por nome ou ID',
+                  isDense: true,
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.close, size: 16),
+                    onPressed: () => setState(() {
+                      _busca.clear();
+                      _buscando = false;
+                    }),
+                  ),
+                ),
               ),
-            ),
-          ),
-        )
+            ))
       else
         IconButton(
             tooltip: 'Buscar',
@@ -263,13 +271,13 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
             onPressed: () => setState(() => _buscando = true)),
       IconButton(
           tooltip: 'Lista',
-          icon: Icon(Icons.view_list,
-              size: 20, color: _grade ? null : kCorMarca),
+          icon:
+              Icon(Icons.view_list, size: 20, color: _grade ? null : kCorMarca),
           onPressed: () => setState(() => _grade = false)),
       IconButton(
           tooltip: 'Cartões',
-          icon: Icon(Icons.grid_view,
-              size: 20, color: _grade ? kCorMarca : null),
+          icon:
+              Icon(Icons.grid_view, size: 20, color: _grade ? kCorMarca : null),
           onPressed: () => setState(() => _grade = true)),
     ]);
   }
@@ -295,18 +303,24 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
             _Lista.rede => 'Nenhum PC encontrado na rede local.',
           });
         }
-        if (_grade) {
-          return SingleChildScrollView(
-            child: Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final p in pcs) _cartao(p),
-            ]),
+        return LayoutBuilder(builder: (context, c) {
+          if (_grade) {
+            final colunas = (c.maxWidth / 210).floor().clamp(1, 8);
+            final largura = (c.maxWidth - 10 * (colunas - 1)) / colunas;
+            return SingleChildScrollView(
+              child: Wrap(spacing: 10, runSpacing: 10, children: [
+                for (final p in pcs) _cartao(p, largura),
+              ]),
+            );
+          }
+          final estreito = c.maxWidth < 560;
+          return ListView.separated(
+            itemCount: pcs.length,
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, color: corLinha(context)),
+            itemBuilder: (_, i) => _linha(pcs[i], estreito),
           );
-        }
-        return ListView.separated(
-          itemCount: pcs.length,
-          separatorBuilder: (_, __) => Divider(height: 1, color: corLinha(context)),
-          itemBuilder: (_, i) => _linha(pcs[i]),
-        );
+        });
       },
     );
   }
@@ -318,11 +332,11 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
             style: TextStyle(fontSize: 12, color: corSuave(context))),
       ]);
 
-  Widget _linha(Peer p) {
+  Widget _linha(Peer p, bool estreito) {
     final fav = _favoritos.contains(p.id);
     return InkWell(
       onDoubleTap: () => _conectar(p.id),
-      onTap: () => _id.text = formatID(p.id),
+      onTap: () => _id.text = p.id,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
@@ -335,30 +349,33 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
                 Text(_nome(p),
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14)),
-                Row(children: [
-                  if (p.hostname.isNotEmpty && p.alias.isNotEmpty) ...[
+                Wrap(spacing: 8, children: [
+                  if (estreito)
+                    Text(p.id,
+                        style:
+                            TextStyle(fontSize: 12, color: corSuave(context))),
+                  if (p.hostname.isNotEmpty && p.alias.isNotEmpty)
                     Text(p.hostname,
                         style:
                             TextStyle(fontSize: 12, color: corSuave(context))),
-                    const SizedBox(width: 8),
-                  ],
                   _status(p),
                 ]),
               ],
             ),
           ),
-          SizedBox(
-              width: 120,
-              child: Text(formatID(p.id),
-                  style: const TextStyle(fontSize: 14))),
+          if (!estreito)
+            SizedBox(
+                width: 130,
+                child: Text(p.id, style: const TextStyle(fontSize: 14))),
           IconButton(
               tooltip: 'Conectar',
               icon: const Icon(Icons.play_arrow, size: 20),
               onPressed: () => _conectar(p.id)),
-          IconButton(
-              tooltip: 'Arquivos',
-              icon: const Icon(Icons.folder_outlined, size: 20),
-              onPressed: () => _conectar(p.id, arquivos: true)),
+          if (!estreito)
+            IconButton(
+                tooltip: 'Arquivos',
+                icon: const Icon(Icons.folder_outlined, size: 20),
+                onPressed: () => _conectar(p.id, arquivos: true)),
           IconButton(
               tooltip: fav ? 'Tirar dos favoritos' : 'Favoritar',
               icon: Icon(fav ? Icons.star : Icons.star_border,
@@ -370,17 +387,17 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     );
   }
 
-  Widget _cartao(Peer p) {
+  Widget _cartao(Peer p, double largura) {
     final fav = _favoritos.contains(p.id);
     return SizedBox(
-      width: 200,
+      width: largura,
       child: Material(
         color: corCaixa(context),
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onDoubleTap: () => _conectar(p.id),
-          onTap: () => _id.text = formatID(p.id),
+          onTap: () => _id.text = p.id,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -389,7 +406,8 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
                 Row(children: [
                   getPlatformImage(p.platform, size: 26),
                   const Spacer(),
-                  if (fav) const Icon(Icons.star, size: 16, color: Colors.amber),
+                  if (fav)
+                    const Icon(Icons.star, size: 16, color: Colors.amber),
                   _menu(p),
                 ]),
                 const SizedBox(height: 6),
@@ -397,7 +415,7 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14)),
-                Text(formatID(p.id),
+                Text(p.id,
                     style: TextStyle(fontSize: 13, color: corSuave(context))),
                 const SizedBox(height: 4),
                 _status(p),

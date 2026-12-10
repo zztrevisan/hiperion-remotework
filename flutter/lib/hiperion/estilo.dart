@@ -10,6 +10,9 @@ const kStatusNomes = {
   'sem-sinal': 'Sem sinal',
   'fim-almoco': 'Voltou do almoço',
   'fim-almoco-auto': 'Almoço encerrado automaticamente',
+  'entrada': 'Bateu o ponto (entrada)',
+  'saida': 'Bateu o ponto (saída)',
+  'saida-auto': 'Ponto encerrado automaticamente',
 };
 const kStatusOrdem = [
   'ausente',
@@ -38,7 +41,20 @@ const _corClara = {
 };
 const kCorMarca = Color(0xFF2B6AA3);
 
-String _base(String status) => status.startsWith('fim-almoco') ? 'ativo' : status;
+String _base(String status) =>
+    status.startsWith('fim-almoco') || status == 'entrada'
+        ? 'ativo'
+        : status.startsWith('saida')
+            ? 'desconectado'
+            : status;
+
+/// Abaixo desta largura as telas trocam as tabelas por linhas empilhadas.
+const kLarguraEstreita = 720.0;
+const kLarguraMaxima = 1200.0;
+
+/// Monta o filho sabendo se o espaco disponivel e estreito.
+Widget responsivo(Widget Function(bool estreito) montar) =>
+    LayoutBuilder(builder: (_, c) => montar(c.maxWidth < kLarguraEstreita));
 
 /// Cor de pontos e barras: mais clara no tema escuro.
 Color corStatus(BuildContext context, String status) {
@@ -122,8 +138,8 @@ class Etiqueta extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-            color: cor, borderRadius: BorderRadius.circular(999)),
+        decoration:
+            BoxDecoration(color: cor, borderRadius: BorderRadius.circular(999)),
         child: Text(texto,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -187,28 +203,56 @@ class PaginaHiperion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-          child: Row(children: [
-            Text(titulo,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
-            if (subtitulo != null) ...[
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(subtitulo!,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: corSuave(context))),
-              ),
-            ],
-            const Spacer(),
-            ...acoes,
-          ]),
+    final cabeca = Row(children: [
+      Flexible(
+        child: Text(titulo,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+      ),
+      if (subtitulo != null) ...[
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(subtitulo!,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: corSuave(context))),
         ),
-        Expanded(child: corpo),
       ],
+    ]);
+    final botoes = Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.end,
+        children: acoes);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: kLarguraMaxima),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+              child: LayoutBuilder(
+                builder: (_, c) => c.maxWidth < 560
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                            cabeca,
+                            if (acoes.isNotEmpty)
+                              Align(
+                                  alignment: Alignment.centerRight,
+                                  child: botoes),
+                          ])
+                    : Row(children: [
+                        Expanded(child: cabeca),
+                        const SizedBox(width: 8),
+                        botoes,
+                      ]),
+              ),
+            ),
+            Expanded(child: corpo),
+          ],
+        ),
+      ),
     );
   }
 }

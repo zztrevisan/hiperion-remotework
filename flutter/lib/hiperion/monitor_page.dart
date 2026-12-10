@@ -27,7 +27,8 @@ Color corSituacao(String s) => switch (s) {
 
 String _hoje() => formatarDia(DateTime.now());
 
-Widget dado(BuildContext context, String rotulo, String valor, {String? status}) =>
+Widget dado(BuildContext context, String rotulo, String valor,
+        {String? status}) =>
     Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -37,7 +38,8 @@ Widget dado(BuildContext context, String rotulo, String valor, {String? status})
             Ponto(corStatus(context, status)),
             const SizedBox(width: 5)
           ],
-          Text(rotulo, style: TextStyle(fontSize: 12, color: corSuave(context))),
+          Text(rotulo,
+              style: TextStyle(fontSize: 12, color: corSuave(context))),
         ]),
         Text(valor, style: const TextStyle(fontSize: 15)),
       ],
@@ -48,6 +50,10 @@ Widget temposDoDia(BuildContext context, Map<String, dynamic> pc) => Wrap(
       spacing: 24,
       runSpacing: 10,
       children: [
+        dado(context, 'Ponto', tempo(pc['ponto'])),
+        dado(context, 'Entrada', hora(pc['entrada'])),
+        dado(context, 'Saída',
+            pc['noPonto'] == true ? 'no ponto' : hora(pc['saida'])),
         dado(context, 'Ativo', tempo(pc['ativo']), status: 'ativo'),
         dado(context, 'Ausente', tempo(pc['ausente']), status: 'ausente'),
         dado(context, 'Justificado', tempo(pc['justificado'])),
@@ -184,8 +190,7 @@ class _HojePageState extends State<HojePage> {
         IconButton(
             tooltip: 'Dia anterior',
             icon: const Icon(Icons.chevron_left),
-            onPressed: () =>
-                _irPara(_data.subtract(const Duration(days: 1)))),
+            onPressed: () => _irPara(_data.subtract(const Duration(days: 1)))),
         IconButton(
           tooltip: 'Escolher dia',
           icon: const Icon(Icons.calendar_today, size: 18),
@@ -201,8 +206,9 @@ class _HojePageState extends State<HojePage> {
         IconButton(
             tooltip: 'Próximo dia',
             icon: const Icon(Icons.chevron_right),
-            onPressed:
-                _eHoje ? null : () => _irPara(_data.add(const Duration(days: 1)))),
+            onPressed: _eHoje
+                ? null
+                : () => _irPara(_data.add(const Duration(days: 1)))),
         if (!_eHoje)
           TextButton(
               onPressed: () => _irPara(DateTime.now()),
@@ -293,10 +299,14 @@ class _HojePageState extends State<HojePage> {
               : 'Nenhum PC teve atividade neste dia.')
         else if (visiveis.isEmpty)
           const Vazio('Nenhum PC com esse filtro.')
-        else ...[
-          _cabecalho(),
-          for (final p in visiveis) _linha(p),
-        ],
+        else
+          responsivo((estreito) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!estreito) _cabecalho(),
+                  for (final p in visiveis) _linha(p, estreito),
+                ],
+              )),
       ],
     );
   }
@@ -307,7 +317,7 @@ class _HojePageState extends State<HojePage> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
         Expanded(flex: 3, child: Text('Funcionário', style: estilo)),
-        if (_eHoje) SizedBox(width: 120, child: Text('Agora', style: estilo)),
+        if (_eHoje) SizedBox(width: 130, child: Text('Agora', style: estilo)),
         Expanded(flex: 4, child: Text('Tempo do dia', style: estilo)),
         SizedBox(
             width: 64,
@@ -316,53 +326,69 @@ class _HojePageState extends State<HojePage> {
     );
   }
 
-  Widget _linha(Map<String, dynamic> p) {
+  Widget _linha(Map<String, dynamic> p, bool estreito) {
     final pc = '${p['pc']}';
     final aberto = _abertos.contains(pc);
     final status = '${p['status']}';
-    final apagado = _eHoje && (status == 'sem-sinal' || status == 'desconectado');
+    final apagado =
+        _eHoje && (status == 'sem-sinal' || status == 'desconectado');
     final momento = _eHoje
         ? '${status == 'sem-sinal' ? 'Último sinal às' : 'Desde'} ${hora(p['desde'])}'
         : pc;
+    final ponto =
+        p['noPonto'] == true ? ' · no ponto desde ${hora(p['entrada'])}' : '';
+    final nome = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${p['funcionario']}',
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14)),
+        Text('${_eHoje ? '$pc · $momento' : momento}$ponto',
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: corSuave(context))),
+      ],
+    );
+    final ativo = Text(tempo(p['ativo']),
+        textAlign: TextAlign.right, style: const TextStyle(fontSize: 14));
+    final Widget resumo = estreito
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: nome),
+              if (_eHoje) ...[
+                const SizedBox(width: 8),
+                Etiqueta.status(status),
+              ],
+            ]),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: BarraDia(p)),
+              const SizedBox(width: 10),
+              ativo,
+            ]),
+          ])
+        : Row(children: [
+            Expanded(flex: 3, child: nome),
+            if (_eHoje)
+              SizedBox(
+                  width: 130,
+                  child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Etiqueta.status(status))),
+            Expanded(flex: 4, child: BarraDia(p)),
+            SizedBox(width: 64, child: ativo),
+          ]);
     return Container(
       decoration: BoxDecoration(
           border: Border(top: BorderSide(color: corLinha(context)))),
       child: Column(children: [
         InkWell(
-          onTap: () => setState(() => aberto ? _abertos.remove(pc) : _abertos.add(pc)),
+          onTap: () =>
+              setState(() => aberto ? _abertos.remove(pc) : _abertos.add(pc)),
           child: Opacity(
             opacity: apagado ? 0.6 : 1,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(children: [
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${p['funcionario']}',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14)),
-                      Text(_eHoje ? '$pc · $momento' : momento,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 12, color: corSuave(context))),
-                    ],
-                  ),
-                ),
-                if (_eHoje)
-                  SizedBox(
-                      width: 120,
-                      child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Etiqueta.status(status))),
-                Expanded(flex: 4, child: BarraDia(p)),
-                SizedBox(
-                    width: 64,
-                    child: Text(tempo(p['ativo']),
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(fontSize: 14))),
-              ]),
+              child: resumo,
             ),
           ),
         ),
@@ -474,6 +500,8 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
       children: [
         if (_erro.isNotEmpty)
           Text(_erro, style: const TextStyle(color: Colors.red)),
+        _ponto(List<dynamic>.from(meu['pontos'] ?? [])),
+        const SizedBox(height: 18),
         if (pc == null)
           const Vazio('Nenhum sinal do seu PC hoje.')
         else ...[
@@ -488,7 +516,7 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
           const SizedBox(height: 14),
           temposDoDia(context, pc),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         Align(
           alignment: Alignment.centerLeft,
           child: ElevatedButton.icon(
@@ -516,32 +544,130 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
                   border: Border(top: BorderSide(color: corLinha(context)))),
-              child: Row(children: [
-                SizedBox(
-                    width: 110, child: Text(diaLegivel('${j['dia']}'))),
-                SizedBox(width: 70, child: Text('${j['minutos']} min')),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${j['motivo']}'),
-                      if (j['observacao'] != null || j['revisor'] != null)
-                        Text(
-                            [
-                              if (j['revisor'] != null) 'por ${j['revisor']}',
-                              if (j['observacao'] != null)
-                                '“${j['observacao']}”',
-                            ].join(' · '),
-                            style: TextStyle(
-                                fontSize: 12, color: corSuave(context))),
+              child: responsivo((estreito) => Row(children: [
+                    if (!estreito) ...[
+                      SizedBox(
+                          width: 110, child: Text(diaLegivel('${j['dia']}'))),
+                      SizedBox(width: 70, child: Text('${j['minutos']} min')),
                     ],
-                  ),
-                ),
-                Etiqueta(kSituacao['${j['situacao']}'] ?? '${j['situacao']}',
-                    corSituacao('${j['situacao']}')),
-              ]),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (estreito)
+                            Text(
+                                '${diaLegivel('${j['dia']}')} · ${j['minutos']} min',
+                                style: TextStyle(
+                                    fontSize: 12, color: corSuave(context))),
+                          Text('${j['motivo']}'),
+                          if (j['observacao'] != null || j['revisor'] != null)
+                            Text(
+                                [
+                                  if (j['revisor'] != null)
+                                    'por ${j['revisor']}',
+                                  if (j['observacao'] != null)
+                                    '“${j['observacao']}”',
+                                ].join(' · '),
+                                style: TextStyle(
+                                    fontSize: 12, color: corSuave(context))),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Etiqueta(
+                        kSituacao['${j['situacao']}'] ?? '${j['situacao']}',
+                        corSituacao('${j['situacao']}')),
+                  ])),
             ),
       ],
+    );
+  }
+}
+
+extension on _MeuDiaPageState {
+  Widget _ponto(List<dynamic> pontos) {
+    final agora = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    int seg(dynamic v) => v is num ? v.toInt() : 0;
+    final aberto = pontos.isNotEmpty && pontos.last['saida'] == null;
+    final total = pontos.fold<int>(
+        0,
+        (s, p) =>
+            s +
+            (p['saida'] == null ? agora : seg(p['saida'])) -
+            seg(p['entrada']));
+    final cor = aberto ? corEtiqueta('presencial') : kCorMarca;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: corCaixa(context), borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 16,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Ponto(aberto ? cor : Colors.grey, tamanho: 10),
+                    const SizedBox(width: 8),
+                    Text(
+                        aberto
+                            ? 'Trabalhando desde ${hora(pontos.last['entrada'])}'
+                            : 'Fora do expediente',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w500)),
+                  ]),
+                  const SizedBox(height: 2),
+                  Text('Hoje: ${tempo(total)} de ponto',
+                      style: TextStyle(color: corSuave(context))),
+                ],
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: aberto ? const Color(0xFFA33A3A) : cor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 14)),
+                onPressed: () async {
+                  if (aberto &&
+                      !await confirmar(context, 'Bater ponto de saída',
+                          'Encerrar o expediente agora, às ${hora(agora)}?',
+                          sim: 'Encerrar')) return;
+                  await _acao(() => PainelApi.ponto(!aberto),
+                      sucesso: aberto
+                          ? 'Saída registrada às ${hora(agora)}.'
+                          : 'Entrada registrada às ${hora(agora)}.');
+                },
+                icon: Icon(aberto ? Icons.logout : Icons.login, size: 18),
+                label: Text(
+                    aberto ? 'Bater ponto: saída' : 'Bater ponto: entrada'),
+              ),
+            ],
+          ),
+          if (pontos.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              for (final p in pontos)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                      border: Border.all(color: corLinha(context)),
+                      borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                      '${hora(p['entrada'])} → ${p['saida'] == null ? 'agora' : hora(p['saida'])}${p['automatica'] == true ? ' (fechado sozinho)' : ''}',
+                      style: const TextStyle(fontSize: 12)),
+                ),
+            ]),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -672,28 +798,35 @@ class _FormJustificativaState extends State<FormJustificativa> {
             maxLength: 500,
             decoration: const InputDecoration(labelText: 'Motivo'),
           ),
-          Row(children: [
-            TextButton.icon(
-              onPressed: _enviando ? null : _escolherFoto,
-              icon: const Icon(Icons.attach_file, size: 18),
-              label: Text(_anexo == null
-                  ? 'Comprovante (foto ou print, opcional)'
-                  : 'Foto anexada'),
-            ),
-            if (_anexo != null)
-              IconButton(
-                tooltip: 'Remover foto',
-                onPressed: () => setState(() => _anexo = null),
-                icon: const Icon(Icons.close, size: 18),
-              ),
-            const Spacer(),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: kCorMarca, foregroundColor: Colors.white),
-              onPressed: _enviando ? null : _enviar,
-              child: Text(_enviando ? 'Enviando…' : 'Enviar para aprovação'),
-            ),
-          ]),
+          Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 6,
+              children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton.icon(
+                    onPressed: _enviando ? null : _escolherFoto,
+                    icon: const Icon(Icons.attach_file, size: 18),
+                    label: Text(_anexo == null
+                        ? 'Comprovante (foto ou print, opcional)'
+                        : 'Foto anexada'),
+                  ),
+                  if (_anexo != null)
+                    IconButton(
+                      tooltip: 'Remover foto',
+                      onPressed: () => setState(() => _anexo = null),
+                      icon: const Icon(Icons.close, size: 18),
+                    ),
+                ]),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: kCorMarca,
+                      foregroundColor: Colors.white),
+                  onPressed: _enviando ? null : _enviar,
+                  child:
+                      Text(_enviando ? 'Enviando…' : 'Enviar para aprovação'),
+                ),
+              ]),
           if (_aviso.isNotEmpty)
             Text(_aviso, style: const TextStyle(color: Colors.red)),
         ],

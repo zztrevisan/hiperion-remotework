@@ -9,6 +9,7 @@ import 'estilo.dart';
 import 'monitor_admin.dart';
 import 'monitor_page.dart';
 import 'painel_api.dart';
+import 'rede.dart';
 import 'sessao.dart';
 
 enum SecaoHiperion {
@@ -159,9 +160,14 @@ class _ItemMenu extends StatelessWidget {
 }
 
 /// Rodape da barra lateral: quem esta logado, trocar senha e sair.
-class HiperionRodape extends StatelessWidget {
+class HiperionRodape extends StatefulWidget {
   const HiperionRodape({Key? key}) : super(key: key);
 
+  @override
+  State<HiperionRodape> createState() => _HiperionRodapeState();
+}
+
+class _HiperionRodapeState extends State<HiperionRodape> {
   @override
   Widget build(BuildContext context) {
     if (!HiperionSessao.necessaria) return const SizedBox.shrink();
@@ -194,21 +200,41 @@ class HiperionRodape extends StatelessWidget {
                 Text(partes.first,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13)),
-                Text(u.admin ? 'Administrador' : 'Funcionário',
-                    style: TextStyle(fontSize: 11, color: corSuave(context))),
+                Text(
+                    podeTrocarRede() && redePublicaEmUso()
+                        ? 'Rede pública'
+                        : u.admin
+                            ? 'Administrador'
+                            : 'Funcionário',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: podeTrocarRede() && redePublicaEmUso()
+                            ? corEtiqueta('ausente')
+                            : corSuave(context))),
               ],
             ),
           ),
           PopupMenuButton<String>(
             tooltip: 'Conta',
             icon: const Icon(Icons.more_vert, size: 18),
-            onSelected: (v) {
+            onSelected: (v) async {
+              if (v == 'rede') {
+                await trocarRede(context);
+                if (mounted) setState(() {});
+              }
               if (v == 'senha') trocarMinhaSenha(context);
               if (v == 'sair') sairDoApp();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'senha', child: Text('Trocar senha')),
-              PopupMenuItem(value: 'sair', child: Text('Sair')),
+            itemBuilder: (_) => [
+              if (podeTrocarRede())
+                PopupMenuItem(
+                    value: 'rede',
+                    child: Text(redePublicaEmUso()
+                        ? 'Voltar pra rede da Hiperion'
+                        : 'Usar a rede pública do RustDesk')),
+              const PopupMenuItem(value: 'senha', child: Text('Trocar senha')),
+              const PopupMenuItem(value: 'sair', child: Text('Sair')),
             ],
           ),
         ]),
