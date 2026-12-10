@@ -13,7 +13,6 @@ import 'sessao_regras.dart';
 const _kChave = 'hiperion-sessao';
 // o painel encerra a sessao em 12 horas; sem rede, o login salvo vale ate la
 const kDuracaoSessao = Duration(hours: 12);
-const kTabMonitor = 'hiperion-monitor';
 
 class UsuarioPainel {
   final String usuario;
@@ -134,6 +133,35 @@ class HiperionSessao {
           .timeout(const Duration(seconds: 10));
     } catch (_) {}
     await _limpar();
+  }
+
+  /// Troca a propria senha. O painel encerra as outras sessoes e manda um cookie novo.
+  /// Devolve null se deu certo, ou o codigo de erro do painel.
+  static Future<String?> trocarSenha(String atual, String nova) async {
+    try {
+      final r = await http
+          .post(Uri.parse('$kPainelUrl/api/senha'),
+              headers: cabecalhos,
+              body: jsonEncode({'atual': atual, 'nova': nova}))
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode == 401) {
+        await _limpar();
+        return 'sessao';
+      }
+      if (r.statusCode != 200) {
+        final dados = jsonDecode(r.body);
+        return dados is Map ? '${dados['erro']}' : 'erro';
+      }
+      final token = tokenDoSetCookie(r.headers['set-cookie']);
+      if (token != null) {
+        _token = token;
+        _expira = DateTime.now().add(kDuracaoSessao).millisecondsSinceEpoch;
+        await _salvar();
+      }
+      return null;
+    } catch (_) {
+      return 'rede';
+    }
   }
 
   /// O painel respondeu 401: o login acabou.
