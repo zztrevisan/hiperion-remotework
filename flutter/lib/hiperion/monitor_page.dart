@@ -4,116 +4,398 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
-import 'package:get/get.dart';
 import 'package:image/image.dart' as img;
-import 'package:url_launcher/url_launcher.dart';
 
-import 'config.dart';
+import 'estilo.dart';
 import 'painel_api.dart';
 import 'sessao.dart';
 
 const _anexoMaxBytes = 600 * 1024;
 
-const _status = {
-  'ativo': 'Ativo',
-  'ausente': 'Ausente',
-  'presencial': 'No escritório',
-  'desconectado': 'Desconectado',
-  'sem-sinal': 'Sem sinal',
-  'almoco': 'Almoço',
-};
-const _situacao = {
+const kSituacao = {
   'pendente': 'Pendente',
   'aprovada': 'Aprovada',
   'recusada': 'Recusada',
 };
 
-String _tempo(dynamic seg) {
-  final s = seg is num ? seg.toInt() : 0;
-  final h = s ~/ 3600;
-  final m = (s % 3600) ~/ 60;
-  return h > 0 ? '${h}h ${m.toString().padLeft(2, '0')}min' : '${m}min';
+Color corSituacao(String s) => switch (s) {
+      'aprovada' => corEtiqueta('presencial'),
+      'recusada' => const Color(0xFFA33A3A),
+      _ => corEtiqueta('ausente'),
+    };
+
+String _hoje() => formatarDia(DateTime.now());
+
+Widget dado(BuildContext context, String rotulo, String valor, {String? status}) =>
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          if (status != null) ...[
+            Ponto(corStatus(context, status)),
+            const SizedBox(width: 5)
+          ],
+          Text(rotulo, style: TextStyle(fontSize: 12, color: corSuave(context))),
+        ]),
+        Text(valor, style: const TextStyle(fontSize: 15)),
+      ],
+    );
+
+/// Os tempos do dia de um PC, como nos cartoes do painel web.
+Widget temposDoDia(BuildContext context, Map<String, dynamic> pc) => Wrap(
+      spacing: 24,
+      runSpacing: 10,
+      children: [
+        dado(context, 'Ativo', tempo(pc['ativo']), status: 'ativo'),
+        dado(context, 'Ausente', tempo(pc['ausente']), status: 'ausente'),
+        dado(context, 'Justificado', tempo(pc['justificado'])),
+        dado(context, 'Escritório', tempo(pc['presencial']),
+            status: 'presencial'),
+        dado(context, 'Almoço', tempo(pc['almoco']), status: 'almoco'),
+        dado(context, 'Primeira conexão', hora(pc['primeiraConexao'])),
+        dado(context, 'Última conexão', hora(pc['ultimaConexao'])),
+      ],
+    );
+
+/// Linha do tempo do dia de um PC, carregada quando a linha e aberta.
+class EventosDoDia extends StatefulWidget {
+  final String pc;
+  final String dia;
+  const EventosDoDia({Key? key, required this.pc, required this.dia})
+      : super(key: key);
+
+  @override
+  State<EventosDoDia> createState() => _EventosDoDiaState();
 }
 
-String _hora(dynamic seg) {
-  if (seg is! num) return '—';
-  final d = DateTime.fromMillisecondsSinceEpoch(seg.toInt() * 1000);
-  return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-}
+class _EventosDoDiaState extends State<EventosDoDia> {
+  List<dynamic>? _eventos;
+  var _erro = '';
 
-String _formatarDia(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-void abrirMonitor() {
-  try {
-    Get.find<DesktopTabController>().add(TabInfo(
-        key: kTabMonitor,
-        label: 'Monitor',
-        selectedIcon: Icons.insights,
-        unselectedIcon: Icons.insights_outlined,
-        page: const HiperionMonitorPage(key: ValueKey(kTabMonitor))));
-  } catch (e) {
-    debugPrint('hiperion: nao abriu o monitor: $e');
+  @override
+  void initState() {
+    super.initState();
+    PainelApi.eventos(widget.pc, widget.dia).then((e) {
+      if (mounted) setState(() => _eventos = e);
+    }, onError: (e) {
+      if (mounted) setState(() => _erro = '$e');
+    });
   }
-}
-
-Future<void> _sair() async {
-  try {
-    Get.find<DesktopTabController>().closeBy(kTabMonitor);
-  } catch (_) {}
-  await HiperionSessao.sair();
-}
-
-/// Itens do painel da esquerda: abrir o monitor e sair.
-class HiperionMenuLateral extends StatelessWidget {
-  const HiperionMenuLateral({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    if (!HiperionSessao.necessaria) return const SizedBox.shrink();
-    return Obx(() {
-      final u = HiperionSessao.usuario.value;
-      if (u == null) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 11, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            OutlinedButton.icon(
-              onPressed: abrirMonitor,
-              icon: const Icon(Icons.insights, size: 18),
-              label: const Text('Monitor'),
-            ),
-            TextButton(
-              onPressed: _sair,
-              child: Text('Sair (${u.nome})', overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-      );
-    });
+    if (_erro.isNotEmpty) return Text(_erro);
+    final eventos = _eventos;
+    if (eventos == null) {
+      return const Padding(
+          padding: EdgeInsets.all(8),
+          child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2)));
+    }
+    if (eventos.isEmpty) return const Text('Nenhum evento neste dia.');
+    return Wrap(spacing: 14, runSpacing: 6, children: [
+      for (final e in eventos)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(hora(e['ts']),
+              style: TextStyle(fontSize: 12, color: corSuave(context))),
+          const SizedBox(width: 5),
+          Ponto(corStatus(context, '${e['status']}')),
+          const SizedBox(width: 4),
+          Text(kStatusNomes['${e['status']}'] ?? '${e['status']}',
+              style: const TextStyle(fontSize: 12)),
+        ]),
+    ]);
   }
 }
 
-class HiperionMonitorPage extends StatefulWidget {
-  const HiperionMonitorPage({Key? key}) : super(key: key);
+// ---------------------------------------------------------------- Hoje (admin)
+
+class HojePage extends StatefulWidget {
+  const HojePage({Key? key}) : super(key: key);
 
   @override
-  State<HiperionMonitorPage> createState() => _HiperionMonitorPageState();
+  State<HojePage> createState() => _HojePageState();
 }
 
-class _HiperionMonitorPageState extends State<HiperionMonitorPage> {
-  Timer? _timer;
-  var _carregando = true;
+class _HojePageState extends State<HojePage> {
+  String _dia = _hoje();
+  Map<String, dynamic>? _dados;
   var _erro = '';
-  Map<String, dynamic>? _meu;
-  List<dynamic> _pcs = [];
-  List<dynamic> _pendentes = [];
+  var _filtro = '';
+  final _busca = TextEditingController();
+  final Set<String> _abertos = {};
+  Timer? _timer;
 
-  UsuarioPainel? get _usuario => HiperionSessao.usuario.value;
+  bool get _eHoje => _dia == _hoje();
+
+  @override
+  void initState() {
+    super.initState();
+    _atualizar();
+    _timer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (_eHoje) _atualizar();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _busca.dispose();
+    super.dispose();
+  }
+
+  Future<void> _atualizar() async {
+    try {
+      final d = await PainelApi.painel(dia: _dia);
+      if (!mounted) return;
+      setState(() {
+        _dados = d;
+        _erro = '';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _erro = '$e');
+    }
+  }
+
+  void _irPara(DateTime d) {
+    final hoje = DateTime.now();
+    if (d.isAfter(hoje)) return;
+    setState(() {
+      _dia = formatarDia(d);
+      _dados = null;
+      _filtro = '';
+      _abertos.clear();
+    });
+    _atualizar();
+  }
+
+  DateTime get _data => DateTime.tryParse(_dia) ?? DateTime.now();
+
+  @override
+  Widget build(BuildContext context) {
+    return PaginaHiperion(
+      titulo: _eHoje ? 'Hoje' : 'Dia',
+      subtitulo: diaLegivel(_dia),
+      acoes: [
+        IconButton(
+            tooltip: 'Dia anterior',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () =>
+                _irPara(_data.subtract(const Duration(days: 1)))),
+        IconButton(
+          tooltip: 'Escolher dia',
+          icon: const Icon(Icons.calendar_today, size: 18),
+          onPressed: () async {
+            final d = await showDatePicker(
+                context: context,
+                initialDate: _data,
+                firstDate: DateTime(2024),
+                lastDate: DateTime.now());
+            if (d != null) _irPara(d);
+          },
+        ),
+        IconButton(
+            tooltip: 'Próximo dia',
+            icon: const Icon(Icons.chevron_right),
+            onPressed:
+                _eHoje ? null : () => _irPara(_data.add(const Duration(days: 1)))),
+        if (!_eHoje)
+          TextButton(
+              onPressed: () => _irPara(DateTime.now()),
+              child: const Text('Hoje')),
+        IconButton(
+            tooltip: 'Atualizar',
+            icon: const Icon(Icons.refresh),
+            onPressed: _atualizar),
+      ],
+      corpo: _corpo(),
+    );
+  }
+
+  Widget _corpo() {
+    final dados = _dados;
+    if (dados == null) {
+      return _erro.isEmpty
+          ? const Carregando()
+          : AvisoErro(_erro, tentar: _atualizar);
+    }
+    final pcs = [
+      for (final p in (dados['pcs'] as List? ?? []))
+        Map<String, dynamic>.from(p as Map)
+    ];
+    final contagem = <String, int>{};
+    for (final p in pcs) {
+      contagem['${p['status']}'] = (contagem['${p['status']}'] ?? 0) + 1;
+    }
+    final termo = _busca.text.trim().toLowerCase();
+    final visiveis = pcs
+        .where((p) =>
+            (!_eHoje || _filtro.isEmpty || p['status'] == _filtro) &&
+            (termo.isEmpty ||
+                '${p['funcionario']} ${p['pc']}'.toLowerCase().contains(termo)))
+        .toList()
+      ..sort((a, b) {
+        final oa = kStatusOrdem.indexOf('${a['status']}');
+        final ob = kStatusOrdem.indexOf('${b['status']}');
+        if (_eHoje && oa != ob) return oa.compareTo(ob);
+        return '${a['funcionario']}'.compareTo('${b['funcionario']}');
+      });
+
+    Widget filtro(String chave, String texto, int n) => Padding(
+          padding: const EdgeInsets.only(right: 6, bottom: 6),
+          child: ChoiceChip(
+            showCheckmark: false,
+            selected: _filtro == chave,
+            onSelected: (_) => setState(() => _filtro = chave),
+            avatar: chave.isEmpty ? null : Ponto(corStatus(context, chave)),
+            label: Text('$texto  $n'),
+          ),
+        );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      children: [
+        if (_erro.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(_erro, style: const TextStyle(color: Colors.red)),
+          ),
+        if (_eHoje)
+          Wrap(children: [
+            filtro('', 'Todos', pcs.length),
+            for (final s in kStatusOrdem)
+              if ((contagem[s] ?? 0) > 0)
+                filtro(s, kStatusNomes[s] ?? s, contagem[s] ?? 0),
+          ]),
+        const SizedBox(height: 4),
+        TextField(
+          controller: _busca,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Buscar por nome ou PC',
+            prefixIcon: const Icon(Icons.search, size: 18),
+            isDense: true,
+            filled: true,
+            fillColor: corCaixa(context),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6),
+                borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (pcs.isEmpty)
+          Vazio(_eHoje
+              ? 'Nenhum PC mandou sinal ainda hoje.'
+              : 'Nenhum PC teve atividade neste dia.')
+        else if (visiveis.isEmpty)
+          const Vazio('Nenhum PC com esse filtro.')
+        else ...[
+          _cabecalho(),
+          for (final p in visiveis) _linha(p),
+        ],
+      ],
+    );
+  }
+
+  Widget _cabecalho() {
+    final estilo = TextStyle(fontSize: 12, color: corSuave(context));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        Expanded(flex: 3, child: Text('Funcionário', style: estilo)),
+        if (_eHoje) SizedBox(width: 120, child: Text('Agora', style: estilo)),
+        Expanded(flex: 4, child: Text('Tempo do dia', style: estilo)),
+        SizedBox(
+            width: 64,
+            child: Text('Ativo', textAlign: TextAlign.right, style: estilo)),
+      ]),
+    );
+  }
+
+  Widget _linha(Map<String, dynamic> p) {
+    final pc = '${p['pc']}';
+    final aberto = _abertos.contains(pc);
+    final status = '${p['status']}';
+    final apagado = _eHoje && (status == 'sem-sinal' || status == 'desconectado');
+    final momento = _eHoje
+        ? '${status == 'sem-sinal' ? 'Último sinal às' : 'Desde'} ${hora(p['desde'])}'
+        : pc;
+    return Container(
+      decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: corLinha(context)))),
+      child: Column(children: [
+        InkWell(
+          onTap: () => setState(() => aberto ? _abertos.remove(pc) : _abertos.add(pc)),
+          child: Opacity(
+            opacity: apagado ? 0.6 : 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(children: [
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${p['funcionario']}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14)),
+                      Text(_eHoje ? '$pc · $momento' : momento,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 12, color: corSuave(context))),
+                    ],
+                  ),
+                ),
+                if (_eHoje)
+                  SizedBox(
+                      width: 120,
+                      child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Etiqueta.status(status))),
+                Expanded(flex: 4, child: BarraDia(p)),
+                SizedBox(
+                    width: 64,
+                    child: Text(tempo(p['ativo']),
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(fontSize: 14))),
+              ]),
+            ),
+          ),
+        ),
+        if (aberto)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                temposDoDia(context, p),
+                const SizedBox(height: 12),
+                EventosDoDia(key: ValueKey('$pc$_dia'), pc: pc, dia: _dia),
+              ],
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Meu dia (funcionario)
+
+class MeuDiaPage extends StatefulWidget {
+  const MeuDiaPage({Key? key}) : super(key: key);
+
+  @override
+  State<MeuDiaPage> createState() => _MeuDiaPageState();
+}
+
+class _MeuDiaPageState extends State<MeuDiaPage> {
+  Map<String, dynamic>? _meu;
+  var _erro = '';
+  Timer? _timer;
 
   @override
   void initState() {
@@ -129,254 +411,151 @@ class _HiperionMonitorPageState extends State<HiperionMonitorPage> {
   }
 
   Future<void> _atualizar() async {
-    final u = _usuario;
-    if (u == null) return;
+    if (HiperionSessao.usuario.value?.pc == null) return;
     try {
-      final meu = u.pc != null ? await PainelApi.meu() : null;
-      final painel = u.admin ? await PainelApi.painel() : null;
-      final pendentes = u.admin ? await PainelApi.pendentes() : <dynamic>[];
-      if (!mounted) return;
-      setState(() {
-        _meu = meu;
-        _pcs = painel == null ? [] : List<dynamic>.from(painel['pcs'] ?? []);
-        _pendentes = pendentes;
-        _erro = '';
-        _carregando = false;
-      });
+      final meu = await PainelApi.meu();
+      if (mounted) {
+        setState(() {
+          _meu = meu;
+          _erro = '';
+        });
+      }
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _erro = '$e';
-        _carregando = false;
-      });
+      if (mounted) setState(() => _erro = '$e');
     }
   }
 
   Future<void> _acao(Future<void> Function() f, {String? sucesso}) async {
     try {
       await f();
-      if (sucesso != null && mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(sucesso)));
-      }
+      if (sucesso != null && mounted) avisar(context, sucesso);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text('$e')));
-      }
+      if (mounted) avisar(context, '$e');
     }
     await _atualizar();
   }
 
   @override
   Widget build(BuildContext context) {
-    final u = _usuario;
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: u == null
-          ? const SizedBox.shrink()
-          : _carregando
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: _atualizar,
-                  child: ListView(
-                    padding: const EdgeInsets.all(20),
+    final u = HiperionSessao.usuario.value;
+    return PaginaHiperion(
+      titulo: 'Meu dia',
+      subtitulo: diaLegivel(_hoje()),
+      acoes: [
+        IconButton(
+            tooltip: 'Atualizar',
+            icon: const Icon(Icons.refresh),
+            onPressed: _atualizar),
+      ],
+      corpo: u?.pc == null
+          ? const Vazio(
+              'Seu usuário não está ligado a um PC. Peça ao administrador para ligar em Usuários.')
+          : _meu == null
+              ? (_erro.isEmpty
+                  ? const Carregando()
+                  : AvisoErro(_erro, tentar: _atualizar))
+              : _corpo(context),
+    );
+  }
+
+  Widget _titulo(String texto) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 10),
+        child: Text(texto,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+      );
+
+  Widget _corpo(BuildContext context) {
+    final meu = _meu!;
+    final pc = meu['pc'] is Map ? Map<String, dynamic>.from(meu['pc']) : null;
+    final almocando = meu['almocando'] == true;
+    final justificativas = List<dynamic>.from(meu['justificativas'] ?? []);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      children: [
+        if (_erro.isNotEmpty)
+          Text(_erro, style: const TextStyle(color: Colors.red)),
+        if (pc == null)
+          const Vazio('Nenhum sinal do seu PC hoje.')
+        else ...[
+          Row(children: [
+            Etiqueta.status('${pc['status']}'),
+            const SizedBox(width: 10),
+            Text('Desde ${hora(pc['desde'])}',
+                style: TextStyle(color: corSuave(context))),
+          ]),
+          const SizedBox(height: 12),
+          BarraDia(pc),
+          const SizedBox(height: 14),
+          temposDoDia(context, pc),
+        ],
+        const SizedBox(height: 18),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: corEtiqueta('almoco'),
+                foregroundColor: Colors.white),
+            onPressed: () => _acao(() => PainelApi.almoco(!almocando)),
+            icon: Icon(almocando ? Icons.work_outline : Icons.restaurant,
+                size: 18),
+            label: Text(almocando ? 'Voltar do almoço' : 'Sair para o almoço'),
+          ),
+        ),
+        _titulo('Justificar ausência'),
+        FormJustificativa(
+            enviar: (dia, minutos, motivo, anexo) => _acao(
+                () => PainelApi.justificar(
+                    dia: dia, minutos: minutos, motivo: motivo, anexo: anexo),
+                sucesso: 'Justificativa enviada para aprovação.')),
+        _titulo('Minhas justificativas'),
+        if (justificativas.isEmpty)
+          const Vazio('Você ainda não mandou justificativas.')
+        else
+          for (final j in justificativas)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: corLinha(context)))),
+              child: Row(children: [
+                SizedBox(
+                    width: 110, child: Text(diaLegivel('${j['dia']}'))),
+                SizedBox(width: 70, child: Text('${j['minutos']} min')),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        Expanded(
-                          child: Text('Olá, ${u.nome}',
-                              style: Theme.of(context).textTheme.titleLarge),
-                        ),
-                        if (u.admin)
-                          TextButton.icon(
-                            onPressed: () => launchUrl(Uri.parse(kPainelUrl)),
-                            icon: const Icon(Icons.open_in_new, size: 18),
-                            label: const Text('Abrir painel completo'),
-                          ),
-                        IconButton(
-                          tooltip: 'Atualizar',
-                          onPressed: _atualizar,
-                          icon: const Icon(Icons.refresh),
-                        ),
-                      ]),
-                      if (_erro.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(_erro,
-                              style: const TextStyle(color: Colors.red)),
-                        ),
-                      if (u.pc == null && !u.admin)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 16),
-                          child: Text(
-                              'Seu usuário não está ligado a um PC. Peça ao administrador para vincular em Usuários.'),
-                        ),
-                      if (u.pc != null && _meu != null) ..._meuDia(context),
-                      if (u.admin) ..._admin(context),
+                      Text('${j['motivo']}'),
+                      if (j['observacao'] != null || j['revisor'] != null)
+                        Text(
+                            [
+                              if (j['revisor'] != null) 'por ${j['revisor']}',
+                              if (j['observacao'] != null)
+                                '“${j['observacao']}”',
+                            ].join(' · '),
+                            style: TextStyle(
+                                fontSize: 12, color: corSuave(context))),
                     ],
                   ),
                 ),
-    );
-  }
-
-  Widget _titulo(BuildContext context, String texto) => Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 8),
-        child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
-      );
-
-  List<Widget> _meuDia(BuildContext context) {
-    final pc = _meu!['pc'] as Map<String, dynamic>?;
-    final almocando = _meu!['almocando'] == true;
-    final justificativas = List<dynamic>.from(_meu!['justificativas'] ?? []);
-    return [
-      _titulo(context, 'Meu dia'),
-      if (pc == null)
-        const Text('Nenhum sinal do seu PC hoje.')
-      else
-        Wrap(spacing: 24, runSpacing: 8, children: [
-          _dado('Status', _status[pc['status']] ?? '${pc['status']}'),
-          _dado('Ativo', _tempo(pc['ativo'])),
-          _dado('Ausente', _tempo(pc['ausente'])),
-          _dado('Justificado', _tempo(pc['justificado'])),
-          _dado('Almoço', _tempo(pc['almoco'])),
-          _dado('No escritório', _tempo(pc['presencial'])),
-          _dado('Primeira conexão', _hora(pc['primeiraConexao'])),
-          _dado('Última conexão', _hora(pc['ultimaConexao'])),
-        ]),
-      const SizedBox(height: 16),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: ElevatedButton.icon(
-          onPressed: () => _acao(() => PainelApi.almoco(!almocando)),
-          icon: Icon(almocando ? Icons.work_outline : Icons.restaurant),
-          label: Text(almocando ? 'Voltar do almoço' : 'Sair para o almoço'),
-        ),
-      ),
-      _titulo(context, 'Justificar ausência'),
-      _FormJustificativa(
-          enviar: (dia, minutos, motivo, anexo) => _acao(
-              () => PainelApi.justificar(
-                  dia: dia, minutos: minutos, motivo: motivo, anexo: anexo),
-              sucesso: 'Justificativa enviada.')),
-      if (justificativas.isNotEmpty) ...[
-        _titulo(context, 'Minhas justificativas'),
-        for (final j in justificativas)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text('${j['dia']} · ${j['minutos']} min · ${j['motivo']}'),
-            subtitle: Text([
-              _situacao[j['situacao']] ?? '${j['situacao']}',
-              if (j['revisor'] != null) 'por ${j['revisor']}',
-              if (j['observacao'] != null) '“${j['observacao']}”',
-            ].join(' · ')),
-          ),
+                Etiqueta(kSituacao['${j['situacao']}'] ?? '${j['situacao']}',
+                    corSituacao('${j['situacao']}')),
+              ]),
+            ),
       ],
-    ];
-  }
-
-  List<Widget> _admin(BuildContext context) {
-    return [
-      _titulo(context, 'Justificativas pendentes'),
-      if (_pendentes.isEmpty) const Text('Nenhuma justificativa pendente.'),
-      for (final j in _pendentes)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('${j['autor']} (${j['pc']}) · ${j['dia']} · ${j['minutos']} min'),
-          subtitle: Text('${j['motivo']}'
-              '${j['temAnexo'] == 1 || j['temAnexo'] == true ? ' · com anexo (veja no painel completo)' : ''}'),
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            TextButton(
-              onPressed: () => _acao(() => PainelApi.decidir(j['id'], true, ''),
-                  sucesso: 'Aprovada.'),
-              child: const Text('Aprovar'),
-            ),
-            TextButton(
-              onPressed: () => _recusar(j['id']),
-              child: const Text('Recusar'),
-            ),
-          ]),
-        ),
-      _titulo(context, 'PCs hoje'),
-      if (_pcs.isEmpty) const Text('Nenhum PC mandou sinal ainda.'),
-      if (_pcs.isNotEmpty)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            columns: const [
-              DataColumn(label: Text('Funcionário')),
-              DataColumn(label: Text('PC')),
-              DataColumn(label: Text('Status')),
-              DataColumn(label: Text('Ativo')),
-              DataColumn(label: Text('Ausente')),
-              DataColumn(label: Text('Almoço')),
-              DataColumn(label: Text('Escritório')),
-            ],
-            rows: [
-              for (final p in _pcs)
-                DataRow(cells: [
-                  DataCell(Text('${p['funcionario']}')),
-                  DataCell(Text('${p['pc']}')),
-                  DataCell(Text(_status[p['status']] ?? '${p['status']}')),
-                  DataCell(Text(_tempo(p['ativo']))),
-                  DataCell(Text(_tempo(p['ausente']))),
-                  DataCell(Text(_tempo(p['almoco']))),
-                  DataCell(Text(_tempo(p['presencial']))),
-                ]),
-            ],
-          ),
-        ),
-    ];
-  }
-
-  Future<void> _recusar(int id) async {
-    final obs = TextEditingController();
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Recusar justificativa'),
-        content: TextField(
-          controller: obs,
-          maxLength: 300,
-          decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Recusar')),
-        ],
-      ),
     );
-    final texto = obs.text.trim();
-    obs.dispose();
-    if (confirmou == true) {
-      await _acao(() => PainelApi.decidir(id, false, texto), sucesso: 'Recusada.');
-    }
   }
-
-  Widget _dado(String rotulo, String valor) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(rotulo, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          Text(valor, style: const TextStyle(fontSize: 16)),
-        ],
-      );
 }
 
-class _FormJustificativa extends StatefulWidget {
-  final Future<void> Function(String dia, int minutos, String motivo, String? anexo)
-      enviar;
-  const _FormJustificativa({required this.enviar});
+class FormJustificativa extends StatefulWidget {
+  final Future<void> Function(
+      String dia, int minutos, String motivo, String? anexo) enviar;
+  const FormJustificativa({Key? key, required this.enviar}) : super(key: key);
 
   @override
-  State<_FormJustificativa> createState() => _FormJustificativaState();
+  State<FormJustificativa> createState() => _FormJustificativaState();
 }
 
-class _FormJustificativaState extends State<_FormJustificativa> {
+class _FormJustificativaState extends State<FormJustificativa> {
   final _minutos = TextEditingController();
   final _motivo = TextEditingController();
   late String _dia = _dias.first;
@@ -387,7 +566,7 @@ class _FormJustificativaState extends State<_FormJustificativa> {
   // hoje e os 7 dias anteriores, como o painel aceita
   final List<String> _dias = [
     for (var i = 0; i <= 7; i++)
-      _formatarDia(DateTime.now().subtract(Duration(days: i)))
+      formatarDia(DateTime.now().subtract(Duration(days: i)))
   ];
 
   @override
@@ -455,52 +634,70 @@ class _FormJustificativaState extends State<_FormJustificativa> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(spacing: 16, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          DropdownButton<String>(
-            value: _dia,
-            items: [
-              for (final d in _dias) DropdownMenuItem(value: d, child: Text(d))
-            ],
-            onChanged: (d) => setState(() => _dia = d ?? _dia),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: corCaixa(context), borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 170,
+                  child: DropdownButtonFormField<String>(
+                    value: _dia,
+                    decoration: const InputDecoration(labelText: 'Dia'),
+                    items: [
+                      for (final d in _dias)
+                        DropdownMenuItem(value: d, child: Text(diaLegivel(d)))
+                    ],
+                    onChanged: (d) => setState(() => _dia = d ?? _dia),
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: TextField(
+                    controller: _minutos,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Minutos'),
+                  ),
+                ),
+              ]),
+          TextField(
+            controller: _motivo,
+            maxLength: 500,
+            decoration: const InputDecoration(labelText: 'Motivo'),
           ),
-          SizedBox(
-            width: 120,
-            child: TextField(
-              controller: _minutos,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Minutos'),
+          Row(children: [
+            TextButton.icon(
+              onPressed: _enviando ? null : _escolherFoto,
+              icon: const Icon(Icons.attach_file, size: 18),
+              label: Text(_anexo == null
+                  ? 'Comprovante (foto ou print, opcional)'
+                  : 'Foto anexada'),
             ),
-          ),
-        ]),
-        TextField(
-          controller: _motivo,
-          maxLength: 500,
-          decoration: const InputDecoration(labelText: 'Motivo'),
-        ),
-        Row(children: [
-          TextButton.icon(
-            onPressed: _enviando ? null : _escolherFoto,
-            icon: const Icon(Icons.attach_file, size: 18),
-            label: Text(_anexo == null ? 'Anexar foto (opcional)' : 'Foto anexada'),
-          ),
-          if (_anexo != null)
-            IconButton(
-              tooltip: 'Tirar foto',
-              onPressed: () => setState(() => _anexo = null),
-              icon: const Icon(Icons.close, size: 18),
+            if (_anexo != null)
+              IconButton(
+                tooltip: 'Remover foto',
+                onPressed: () => setState(() => _anexo = null),
+                icon: const Icon(Icons.close, size: 18),
+              ),
+            const Spacer(),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: kCorMarca, foregroundColor: Colors.white),
+              onPressed: _enviando ? null : _enviar,
+              child: Text(_enviando ? 'Enviando…' : 'Enviar para aprovação'),
             ),
-          const Spacer(),
-          ElevatedButton(
-            onPressed: _enviando ? null : _enviar,
-            child: Text(_enviando ? 'Enviando…' : 'Enviar justificativa'),
-          ),
-        ]),
-        if (_aviso.isNotEmpty)
-          Text(_aviso, style: const TextStyle(color: Colors.red)),
-      ],
+          ]),
+          if (_aviso.isNotEmpty)
+            Text(_aviso, style: const TextStyle(color: Colors.red)),
+        ],
+      ),
     );
   }
 }

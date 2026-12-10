@@ -14,7 +14,7 @@ import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/hiperion/login_page.dart';
-import 'package:flutter_hbb/hiperion/monitor_page.dart';
+import 'package:flutter_hbb/hiperion/navegacao.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -68,7 +68,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       children: [
         buildLeftPane(context),
         if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+        if (!isIncomingOnly)
+          Expanded(child: HiperionConteudo(original: buildRightPane(context))),
       ],
     )));
   }
@@ -92,6 +93,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         alignment: Alignment.center,
         child: loadLogo(),
       ),
+      if (!isIncomingOnly) const HiperionMenuLateral(),
       buildTip(context),
       if (!isOutgoingOnly) buildIDBoard(context),
       if (!isOutgoingOnly) buildPasswordBoard(context),
@@ -113,7 +115,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           }
         },
       ),
-      if (!isIncomingOnly) const HiperionMenuLateral(),
+      if (!isIncomingOnly) const HiperionRodape(),
     ];
     if (isIncomingOnly) {
       children.addAll([
