@@ -14,6 +14,11 @@ const kStatusNomes = {
   'saida': 'Bateu o ponto (saída)',
   'saida-auto': 'Ponto encerrado automaticamente',
 };
+const kPerfis = {
+  'admin': 'Admin',
+  'administracao': 'Administração',
+  'funcionario': 'Funcionário',
+};
 const kStatusOrdem = [
   'ausente',
   'ativo',

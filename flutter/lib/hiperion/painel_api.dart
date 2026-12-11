@@ -27,7 +27,9 @@ const _mensagens = {
   'usuario-existe': 'Já existe um usuário com esse login.',
   'pc-ocupado': 'Esse PC já está ligado a outro usuário.',
   'proprio-usuario': 'Você não pode remover o seu próprio usuário.',
-  'dono': 'Só o responsável pelo painel pode alterar usuários.',
+  'acesso-total': 'Só quem tem perfil Admin pode fazer isso.',
+  'perfil': 'Perfil inválido.',
+  'proprio-perfil': 'Você não pode mudar o seu próprio perfil.',
   'ultimo-admin': 'Precisa sobrar pelo menos um administrador.',
   'github': 'Não deu para falar com o GitHub agora. Tente de novo.',
   'atualizacao-desligada':
@@ -139,15 +141,19 @@ class PainelApi {
       {required String usuario,
       required String nome,
       required String senha,
-      required bool admin,
+      required String perfil,
       String? pc}) async {
     await _pedir('POST', '/api/usuarios', {
       'usuario': usuario,
       'nome': nome,
       'senha': senha,
-      'admin': admin,
+      'perfil': perfil,
       'pc': (pc == null || pc.isEmpty) ? null : pc,
     });
+  }
+
+  static Future<void> mudarPerfil(int id, String perfil) async {
+    await _pedir('POST', '/api/usuarios/$id/perfil', {'perfil': perfil});
   }
 
   static Future<void> ligarPc(int id, String? pc) async {

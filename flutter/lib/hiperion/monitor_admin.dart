@@ -12,6 +12,12 @@ import 'sessao.dart';
 int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 bool _sim(dynamic v) => v == true || v == 1;
 
+const _kPerfisDescritos = {
+  'funcionario': 'Funcionário (vê só o próprio dia)',
+  'administracao': 'Administração (controla a equipe)',
+  'admin': 'Admin (acesso total)',
+};
+
 /// Base das telas de administrador: carrega uma vez, mostra erro e recarrega.
 abstract class _TelaCarregada<T extends StatefulWidget, D> extends State<T> {
   D? dados;
@@ -394,7 +400,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
     final usuario = TextEditingController();
     final senha = TextEditingController();
     final pc = TextEditingController();
-    var admin = false;
+    var perfil = 'funcionario';
     var erro = '';
     await showDialog<void>(
       context: context,
@@ -405,7 +411,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                 usuario: usuario.text.trim().toLowerCase(),
                 nome: nome.text.trim(),
                 senha: senha.text,
-                admin: admin,
+                perfil: perfil,
                 pc: pc.text.trim());
             if (ctx.mounted) Navigator.pop(ctx);
             if (mounted) avisar(context, 'Usuário criado.');
@@ -435,18 +441,15 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                           'Pelo menos $kSenhaMinima caracteres. A pessoa troca depois.')),
               _campoPc(pc),
               const SizedBox(height: 8),
-              DropdownButtonFormField<bool>(
-                value: admin,
+              DropdownButtonFormField<String>(
+                value: perfil,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Perfil'),
-                items: const [
-                  DropdownMenuItem(
-                      value: false,
-                      child: Text('Funcionário (vê só o próprio dia)')),
-                  DropdownMenuItem(
-                      value: true,
-                      child: Text('Administrador (vê todos e aprova)')),
+                items: [
+                  for (final p in _kPerfisDescritos.entries)
+                    DropdownMenuItem(value: p.key, child: Text(p.value)),
                 ],
-                onChanged: (v) => setState(() => admin = v ?? false),
+                onChanged: (v) => setState(() => perfil = v ?? perfil),
               ),
               if (erro.isNotEmpty)
                 Padding(
@@ -487,6 +490,45 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
           );
         },
       );
+
+  static String _perfil(dynamic u) =>
+      kPerfis['${u['perfil']}'] ?? (_sim(u['admin']) ? 'Admin' : 'Funcionário');
+
+  Future<void> _mudarPerfil(dynamic u) async {
+    var perfil = u['perfil'] is String ? u['perfil'] as String : 'funcionario';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text('Perfil de ${u['nome']}'),
+          content: SizedBox(
+            width: 380,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final p in _kPerfisDescritos.entries)
+                RadioListTile<String>(
+                  value: p.key,
+                  groupValue: perfil,
+                  title: Text(p.value),
+                  onChanged: (v) => setState(() => perfil = v ?? perfil),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancelar')),
+            ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Salvar')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && perfil != u['perfil']) {
+      await executar(() => PainelApi.mudarPerfil(_int(u['id']), perfil),
+          sucesso: 'Perfil de ${u['nome']}: ${kPerfis[perfil]}.');
+    }
+  }
 
   Future<void> _ligarPc(dynamic u) async {
     final pc = TextEditingController(text: u['pc'] is String ? u['pc'] : '');
@@ -558,7 +600,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
   @override
   Widget build(BuildContext context) {
     final eu = HiperionSessao.usuario.value?.usuario;
-    final edita = eu == kUsuarioDono;
+    final edita = HiperionSessao.usuario.value?.acessoTotal == true;
     return PaginaHiperion(
       titulo: 'Usuários',
       subtitulo: edita ? null : 'só para consulta',
@@ -601,7 +643,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                                       children: [
                                         Text('${u['nome']}'),
                                         Text(
-                                            '${u['usuario']} · ${_sim(u['admin']) ? 'Administrador' : 'Funcionário'} · ${u['pc'] is String ? u['pc'] : 'sem PC'}',
+                                            '${u['usuario']} · ${_perfil(u)} · ${u['pc'] is String ? u['pc'] : 'sem PC'}',
                                             style: TextStyle(
                                                 fontSize: 12,
                                                 color: corSuave(context))),
@@ -613,11 +655,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                                       flex: 4, child: Text('${u['nome']}')),
                                   Expanded(
                                       flex: 3, child: Text('${u['usuario']}')),
-                                  Expanded(
-                                      flex: 2,
-                                      child: Text(_sim(u['admin'])
-                                          ? 'Administrador'
-                                          : 'Funcionário')),
+                                  Expanded(flex: 2, child: Text(_perfil(u))),
                                   Expanded(
                                       flex: 3,
                                       child: Text(
@@ -632,11 +670,16 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                                     tooltip: 'Ações',
                                     icon: const Icon(Icons.more_vert, size: 18),
                                     onSelected: (v) {
+                                      if (v == 'perfil') _mudarPerfil(u);
                                       if (v == 'pc') _ligarPc(u);
                                       if (v == 'senha') _redefinir(u);
                                       if (v == 'remover') _remover(u);
                                     },
                                     itemBuilder: (_) => [
+                                      if (u['usuario'] != eu)
+                                        const PopupMenuItem(
+                                            value: 'perfil',
+                                            child: Text('Mudar perfil')),
                                       const PopupMenuItem(
                                           value: 'pc', child: Text('Ligar PC')),
                                       const PopupMenuItem(

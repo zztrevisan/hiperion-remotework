@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 
-import 'config.dart';
 import 'estilo.dart';
 import 'sessao.dart';
 
@@ -16,7 +15,7 @@ const _opcaoGuardada = 'hiperion-rede-propria';
 
 bool podeTrocarRede() {
   final u = HiperionSessao.usuario.value;
-  return u != null && u.admin && u.usuario == kUsuarioDono;
+  return u != null && u.acessoTotal;
 }
 
 bool redePublicaEmUso() =>
