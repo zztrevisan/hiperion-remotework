@@ -152,6 +152,11 @@ class PainelApi {
     });
   }
 
+  static Future<void> renomear(int id, String nome, String usuario) async {
+    await _pedir(
+        'POST', '/api/usuarios/$id/nome', {'nome': nome, 'usuario': usuario});
+  }
+
   static Future<void> mudarPerfil(int id, String perfil) async {
     await _pedir('POST', '/api/usuarios/$id/perfil', {'perfil': perfil});
   }

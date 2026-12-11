@@ -494,6 +494,51 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
   static String _perfil(dynamic u) =>
       kPerfis['${u['perfil']}'] ?? (_sim(u['admin']) ? 'Admin' : 'Funcionário');
 
+  Future<void> _renomear(dynamic u) async {
+    final nome = TextEditingController(text: '${u['nome']}');
+    final login = TextEditingController(text: '${u['usuario']}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Editar nome e login'),
+        content: SizedBox(
+          width: 380,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: nome,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Nome')),
+            TextField(
+                controller: login,
+                decoration: const InputDecoration(
+                    labelText: 'Usuário (login)',
+                    helperText:
+                        'Letras minúsculas, números, ponto, traço ou _. A senha não muda.')),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Salvar')),
+        ],
+      ),
+    );
+    final novoNome = nome.text.trim();
+    final novoLogin = login.text.trim().toLowerCase();
+    nome.dispose();
+    login.dispose();
+    if (ok != true) return;
+    await executar(() => PainelApi.renomear(_int(u['id']), novoNome, novoLogin),
+        sucesso: 'Usuário atualizado.');
+    // se foi o proprio usuario, o rodape pega o nome novo
+    if (u['usuario'] == HiperionSessao.usuario.value?.usuario) {
+      await HiperionSessao.validar();
+    }
+  }
+
   Future<void> _mudarPerfil(dynamic u) async {
     var perfil = u['perfil'] is String ? u['perfil'] as String : 'funcionario';
     final ok = await showDialog<bool>(
@@ -670,12 +715,16 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                                     tooltip: 'Ações',
                                     icon: const Icon(Icons.more_vert, size: 18),
                                     onSelected: (v) {
+                                      if (v == 'nome') _renomear(u);
                                       if (v == 'perfil') _mudarPerfil(u);
                                       if (v == 'pc') _ligarPc(u);
                                       if (v == 'senha') _redefinir(u);
                                       if (v == 'remover') _remover(u);
                                     },
                                     itemBuilder: (_) => [
+                                      const PopupMenuItem(
+                                          value: 'nome',
+                                          child: Text('Editar nome e login')),
                                       if (u['usuario'] != eu)
                                         const PopupMenuItem(
                                             value: 'perfil',
