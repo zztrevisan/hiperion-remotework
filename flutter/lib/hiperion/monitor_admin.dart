@@ -558,16 +558,19 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
   @override
   Widget build(BuildContext context) {
     final eu = HiperionSessao.usuario.value?.usuario;
+    final edita = eu == kUsuarioDono;
     return PaginaHiperion(
       titulo: 'Usuários',
+      subtitulo: edita ? null : 'só para consulta',
       acoes: [
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-              backgroundColor: kCorMarca, foregroundColor: Colors.white),
-          onPressed: _novo,
-          icon: const Icon(Icons.person_add_alt, size: 18),
-          label: const Text('Novo usuário'),
-        ),
+        if (edita)
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: kCorMarca, foregroundColor: Colors.white),
+            onPressed: _novo,
+            icon: const Icon(Icons.person_add_alt, size: 18),
+            label: const Text('Novo usuário'),
+          ),
         botaoAtualizar(),
       ],
       corpo: conteudo((lista) => lista.isEmpty
@@ -624,26 +627,27 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                                                   ? null
                                                   : corSuave(context)))),
                                 ],
-                                PopupMenuButton<String>(
-                                  tooltip: 'Ações',
-                                  icon: const Icon(Icons.more_vert, size: 18),
-                                  onSelected: (v) {
-                                    if (v == 'pc') _ligarPc(u);
-                                    if (v == 'senha') _redefinir(u);
-                                    if (v == 'remover') _remover(u);
-                                  },
-                                  itemBuilder: (_) => [
-                                    const PopupMenuItem(
-                                        value: 'pc', child: Text('Ligar PC')),
-                                    const PopupMenuItem(
-                                        value: 'senha',
-                                        child: Text('Redefinir senha')),
-                                    if (u['usuario'] != eu)
+                                if (edita)
+                                  PopupMenuButton<String>(
+                                    tooltip: 'Ações',
+                                    icon: const Icon(Icons.more_vert, size: 18),
+                                    onSelected: (v) {
+                                      if (v == 'pc') _ligarPc(u);
+                                      if (v == 'senha') _redefinir(u);
+                                      if (v == 'remover') _remover(u);
+                                    },
+                                    itemBuilder: (_) => [
                                       const PopupMenuItem(
-                                          value: 'remover',
-                                          child: Text('Remover')),
-                                  ],
-                                ),
+                                          value: 'pc', child: Text('Ligar PC')),
+                                      const PopupMenuItem(
+                                          value: 'senha',
+                                          child: Text('Redefinir senha')),
+                                      if (u['usuario'] != eu)
+                                        const PopupMenuItem(
+                                            value: 'remover',
+                                            child: Text('Remover')),
+                                    ],
+                                  ),
                               ]),
                             ),
                         ])),

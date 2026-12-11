@@ -16,7 +16,7 @@ const _opcaoGuardada = 'hiperion-rede-propria';
 
 bool podeTrocarRede() {
   final u = HiperionSessao.usuario.value;
-  return u != null && u.admin && u.usuario == kUsuarioRede;
+  return u != null && u.admin && u.usuario == kUsuarioDono;
 }
 
 bool redePublicaEmUso() =>
