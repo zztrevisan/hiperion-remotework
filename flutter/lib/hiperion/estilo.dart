@@ -10,9 +10,9 @@ const kStatusNomes = {
   'sem-sinal': 'Sem sinal',
   'fim-almoco': 'Voltou do almoço',
   'fim-almoco-auto': 'Almoço encerrado automaticamente',
-  'entrada': 'Bateu o ponto (entrada)',
-  'saida': 'Bateu o ponto (saída)',
-  'saida-auto': 'Ponto encerrado automaticamente',
+  'entrada': 'Iniciou a atividade online',
+  'saida': 'Encerrou a atividade online',
+  'saida-auto': 'Atividade online encerrada sozinha',
 };
 const kPerfis = {
   'admin': 'Admin',
@@ -45,6 +45,12 @@ const _corClara = {
   'sem-sinal': Color(0xFF5D6680),
 };
 const kCorMarca = Color(0xFF2B6AA3);
+
+/// Azul da marca para icones e textos de destaque: mais claro no tema escuro.
+Color corMarca(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF7FB2E5)
+        : kCorMarca;
 
 String _base(String status) =>
     status.startsWith('fim-almoco') || status == 'entrada'

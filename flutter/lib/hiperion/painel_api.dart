@@ -84,11 +84,13 @@ class PainelApi {
 
   static String _q(String v) => Uri.encodeQueryComponent(v);
 
-  static Future<Map<String, dynamic>> meu({String? dia}) async => _mapa(
-      await _pedir('GET', dia == null ? '/api/meu' : '/api/meu?dia=${_q(dia)}'));
+  static Future<Map<String, dynamic>> meu({String? dia}) async =>
+      _mapa(await _pedir(
+          'GET', dia == null ? '/api/meu' : '/api/meu?dia=${_q(dia)}'));
 
   static Future<bool> almoco(bool iniciar) async =>
-      (await _pedir('POST', '/api/almoco', {'iniciar': iniciar}))['almocando'] ==
+      (await _pedir(
+          'POST', '/api/almoco', {'iniciar': iniciar}))['almocando'] ==
       true;
 
   static Future<bool> ponto(bool entrar) async =>
@@ -108,8 +110,8 @@ class PainelApi {
     });
   }
 
-  static Future<Map<String, dynamic>> painel({String? dia}) async => _mapa(
-      await _pedir(
+  static Future<Map<String, dynamic>> painel({String? dia}) async =>
+      _mapa(await _pedir(
           'GET', dia == null ? '/api/painel' : '/api/painel?dia=${_q(dia)}'));
 
   static Future<List<dynamic>> eventos(String pc, String dia) async =>
@@ -142,8 +144,10 @@ class PainelApi {
       required String nome,
       required String senha,
       required String perfil,
-      String? pc}) async {
+      String? pc,
+      bool redePublica = false}) async {
     await _pedir('POST', '/api/usuarios', {
+      'redePublica': redePublica,
       'usuario': usuario,
       'nome': nome,
       'senha': senha,
@@ -152,22 +156,22 @@ class PainelApi {
     });
   }
 
-  static Future<void> renomear(int id, String nome, String usuario) async {
-    await _pedir(
-        'POST', '/api/usuarios/$id/nome', {'nome': nome, 'usuario': usuario});
-  }
-
-  static Future<void> mudarPerfil(int id, String perfil) async {
-    await _pedir('POST', '/api/usuarios/$id/perfil', {'perfil': perfil});
-  }
-
-  static Future<void> ligarPc(int id, String? pc) async {
-    await _pedir('POST', '/api/usuarios/$id/pc',
-        {'pc': (pc == null || pc.isEmpty) ? null : pc});
-  }
-
-  static Future<void> redefinirSenha(int id, String senha) async {
-    await _pedir('POST', '/api/usuarios/$id/senha', {'senha': senha});
+  /// Grava tudo de uma vez; o painel confere tudo antes de gravar.
+  static Future<void> editarUsuario(int id,
+      {required String nome,
+      required String usuario,
+      required String perfil,
+      required String? pc,
+      required bool redePublica,
+      String senha = ''}) async {
+    await _pedir('POST', '/api/usuarios/$id', {
+      'nome': nome,
+      'usuario': usuario,
+      'perfil': perfil,
+      'pc': (pc == null || pc.isEmpty) ? null : pc,
+      'redePublica': redePublica,
+      if (senha.isNotEmpty) 'senha': senha,
+    });
   }
 
   static Future<void> removerUsuario(int id) async {

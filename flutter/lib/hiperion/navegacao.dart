@@ -202,13 +202,13 @@ class _HiperionRodapeState extends State<HiperionRodape> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13)),
                 Text(
-                    podeTrocarRede() && redePublicaEmUso()
+                    redePublicaEmUso()
                         ? 'Rede pública'
                         : kPerfis[u.perfil] ?? 'Funcionário',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 11,
-                        color: podeTrocarRede() && redePublicaEmUso()
+                        color: redePublicaEmUso()
                             ? corEtiqueta('ausente')
                             : corSuave(context))),
               ],
@@ -226,7 +226,7 @@ class _HiperionRodapeState extends State<HiperionRodape> {
               if (v == 'sair') sairDoApp();
             },
             itemBuilder: (_) => [
-              if (podeTrocarRede())
+              if (mostraTrocaDeRede())
                 PopupMenuItem(
                     value: 'rede',
                     child: Text(redePublicaEmUso()
