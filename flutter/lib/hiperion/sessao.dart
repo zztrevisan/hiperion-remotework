@@ -21,8 +21,11 @@ class UsuarioPainel {
   final String? pc;
   // admin (acesso total), administracao (controla a equipe) ou funcionario
   final String perfil;
+  // pode trocar o app pra rede publica do RustDesk (admin sempre pode)
+  final bool redePublica;
 
-  UsuarioPainel(this.usuario, this.nome, this.admin, this.pc, this.perfil);
+  UsuarioPainel(this.usuario, this.nome, this.admin, this.pc, this.perfil,
+      [this.redePublica = false]);
 
   bool get acessoTotal => perfil == 'admin';
 
@@ -35,14 +38,16 @@ class UsuarioPainel {
           ? j['perfil'] as String
           : j['admin'] == true
               ? 'admin'
-              : 'funcionario');
+              : 'funcionario',
+      j['redePublica'] == true);
 
   Map<String, dynamic> paraJson() => {
         'usuario': usuario,
         'nome': nome,
         'admin': admin,
         'pc': pc,
-        'perfil': perfil
+        'perfil': perfil,
+        'redePublica': redePublica
       };
 }
 

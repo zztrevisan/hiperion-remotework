@@ -15,15 +15,18 @@ const _opcaoGuardada = 'hiperion-rede-propria';
 
 bool podeTrocarRede() {
   final u = HiperionSessao.usuario.value;
-  return u != null && u.acessoTotal;
+  return u != null && (u.acessoTotal || u.redePublica);
 }
+
+/// Quem perdeu a permissao com a rede publica ligada ainda consegue voltar.
+bool mostraTrocaDeRede() => podeTrocarRede() || redePublicaEmUso();
 
 bool redePublicaEmUso() =>
     bind.mainGetOptionSync(key: 'custom-rendezvous-server') == _hostPublico;
 
 Future<void> trocarRede(BuildContext context) async {
-  if (!podeTrocarRede()) return;
   final publica = redePublicaEmUso();
+  if (!publica && !podeTrocarRede()) return;
   final ok = await confirmar(
       context,
       publica

@@ -50,10 +50,10 @@ Widget temposDoDia(BuildContext context, Map<String, dynamic> pc) => Wrap(
       spacing: 24,
       runSpacing: 10,
       children: [
-        dado(context, 'Ponto', tempo(pc['ponto'])),
-        dado(context, 'Entrada', hora(pc['entrada'])),
-        dado(context, 'Saída',
-            pc['noPonto'] == true ? 'no ponto' : hora(pc['saida'])),
+        dado(context, 'Online', tempo(pc['ponto'])),
+        dado(context, 'Início', hora(pc['entrada'])),
+        dado(context, 'Fim',
+            pc['noPonto'] == true ? 'online' : hora(pc['saida'])),
         dado(context, 'Ativo', tempo(pc['ativo']), status: 'ativo'),
         dado(context, 'Ausente', tempo(pc['ausente']), status: 'ausente'),
         dado(context, 'Justificado', tempo(pc['justificado'])),
@@ -336,7 +336,7 @@ class _HojePageState extends State<HojePage> {
         ? '${status == 'sem-sinal' ? 'Último sinal às' : 'Desde'} ${hora(p['desde'])}'
         : pc;
     final ponto =
-        p['noPonto'] == true ? ' · no ponto desde ${hora(p['entrada'])}' : '';
+        p['noPonto'] == true ? ' · online desde ${hora(p['entrada'])}' : '';
     final nome = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -500,34 +500,43 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
       children: [
         if (_erro.isNotEmpty)
           Text(_erro, style: const TextStyle(color: Colors.red)),
+        const SizedBox(height: 8),
         _ponto(List<dynamic>.from(meu['pontos'] ?? [])),
-        const SizedBox(height: 18),
-        if (pc == null)
-          const Vazio('Nenhum sinal do seu PC hoje.')
-        else ...[
-          Row(children: [
-            Etiqueta.status('${pc['status']}'),
-            const SizedBox(width: 10),
-            Text('Desde ${hora(pc['desde'])}',
-                style: TextStyle(color: corSuave(context))),
-          ]),
-          const SizedBox(height: 12),
-          BarraDia(pc),
-          const SizedBox(height: 14),
-          temposDoDia(context, pc),
-        ],
-        const SizedBox(height: 14),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: corEtiqueta('almoco'),
-                foregroundColor: Colors.white),
-            onPressed: () => _acao(() => PainelApi.almoco(!almocando)),
-            icon: Icon(almocando ? Icons.work_outline : Icons.restaurant,
-                size: 18),
-            label: Text(almocando ? 'Voltar do almoço' : 'Sair para o almoço'),
-          ),
+        const SizedBox(height: 16),
+        _cartao(
+          icone: Icons.computer_outlined,
+          titulo: 'Seu PC hoje',
+          filhos: [
+            if (pc == null)
+              Text('Nenhum sinal do seu PC hoje.',
+                  style: TextStyle(color: corSuave(context)))
+            else ...[
+              Row(children: [
+                Etiqueta.status('${pc['status']}'),
+                const SizedBox(width: 10),
+                Text('desde ${hora(pc['desde'])}',
+                    style: TextStyle(color: corSuave(context))),
+              ]),
+              const SizedBox(height: 12),
+              BarraDia(pc),
+              const SizedBox(height: 14),
+              temposDoDia(context, pc),
+            ],
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: corStatus(context, 'almoco'),
+                  side: BorderSide(color: corStatus(context, 'almoco')),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+              onPressed: () => _acao(() => PainelApi.almoco(!almocando)),
+              icon: Icon(
+                  almocando ? Icons.work_outline : Icons.restaurant_outlined,
+                  size: 18),
+              label:
+                  Text(almocando ? 'Voltar do almoço' : 'Sair para o almoço'),
+            ),
+          ],
         ),
         _titulo('Justificar ausência'),
         FormJustificativa(
@@ -585,6 +594,31 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
 }
 
 extension on _MeuDiaPageState {
+  Widget _cartao(
+          {required IconData icone,
+          required String titulo,
+          required List<Widget> filhos}) =>
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+            border: Border.all(color: corLinha(context)),
+            borderRadius: BorderRadius.circular(12)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(icone, size: 20, color: corMarca(context)),
+              const SizedBox(width: 8),
+              Text(titulo,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w500)),
+            ]),
+            const SizedBox(height: 14),
+            ...filhos,
+          ],
+        ),
+      );
+
   Widget _ponto(List<dynamic> pontos) {
     final agora = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     int seg(dynamic v) => v is num ? v.toInt() : 0;
@@ -595,79 +629,120 @@ extension on _MeuDiaPageState {
             s +
             (p['saida'] == null ? agora : seg(p['saida'])) -
             seg(p['entrada']));
-    final cor = aberto ? corEtiqueta('presencial') : kCorMarca;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          color: corCaixa(context), borderRadius: BorderRadius.circular(10)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 16,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    Ponto(aberto ? cor : Colors.grey, tamanho: 10),
-                    const SizedBox(width: 8),
-                    Text(
-                        aberto
-                            ? 'Trabalhando desde ${hora(pontos.last['entrada'])}'
-                            : 'Fora do expediente',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w500)),
-                  ]),
-                  const SizedBox(height: 2),
-                  Text('Hoje: ${tempo(total)} de ponto',
-                      style: TextStyle(color: corSuave(context))),
-                ],
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: aberto ? const Color(0xFFA33A3A) : cor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 14)),
-                onPressed: () async {
-                  if (aberto &&
-                      !await confirmar(context, 'Bater ponto de saída',
-                          'Encerrar o expediente agora, às ${hora(agora)}?',
-                          sim: 'Encerrar')) return;
-                  await _acao(() => PainelApi.ponto(!aberto),
-                      sucesso: aberto
-                          ? 'Saída registrada às ${hora(agora)}.'
-                          : 'Entrada registrada às ${hora(agora)}.');
-                },
-                icon: Icon(aberto ? Icons.logout : Icons.login, size: 18),
-                label: Text(
-                    aberto ? 'Bater ponto: saída' : 'Bater ponto: entrada'),
-              ),
-            ],
-          ),
-          if (pontos.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 6, children: [
-              for (final p in pontos)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                      border: Border.all(color: corLinha(context)),
-                      borderRadius: BorderRadius.circular(999)),
-                  child: Text(
-                      '${hora(p['entrada'])} → ${p['saida'] == null ? 'agora' : hora(p['saida'])}${p['automatica'] == true ? ' (fechado sozinho)' : ''}',
-                      style: const TextStyle(fontSize: 12)),
-                ),
-            ]),
+    final verde = corStatus(context, 'presencial');
+    final suave = corSuave(context);
+    final vermelho = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFEF8A8A)
+        : const Color(0xFFB3261E);
+    final botao = aberto
+        ? OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: vermelho,
+                side: BorderSide(color: vermelho),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
+            onPressed: () async {
+              if (!await confirmar(context, 'Encerrar a atividade online',
+                  'Encerrar agora, às ${hora(agora)}? Lembre de bater o ponto de saída no Flash.',
+                  sim: 'Encerrar')) return;
+              await _acao(() => PainelApi.ponto(false),
+                  sucesso: 'Atividade encerrada às ${hora(agora)}.');
+            },
+            icon: const Icon(Icons.stop_circle_outlined, size: 18),
+            label: const Text('Encerrar atividade'),
+          )
+        : ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: kCorMarca,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
+            onPressed: () => _acao(() => PainelApi.ponto(true),
+                sucesso:
+                    'Atividade iniciada às ${hora(agora)}. Lembre de bater o ponto no Flash.'),
+            icon: const Icon(Icons.play_circle_outline, size: 18),
+            label: const Text('Iniciar atividade'),
+          );
+    return _cartao(
+      icone: Icons.timer_outlined,
+      titulo: 'Atividade online',
+      filhos: [
+        Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(tempo(total),
+                    style: const TextStyle(
+                        fontSize: 28, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Ponto(aberto ? verde : suave, tamanho: 9),
+                  const SizedBox(width: 6),
+                  Text(
+                      aberto
+                          ? 'Online desde ${hora(pontos.last['entrada'])}'
+                          : pontos.isEmpty
+                              ? 'Você ainda não iniciou hoje'
+                              : 'Encerrada',
+                      style: TextStyle(color: suave)),
+                ]),
+              ],
+            ),
+            botao,
           ],
+        ),
+        if (pontos.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            for (final p in pontos)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                    color: corCaixa(context),
+                    borderRadius: BorderRadius.circular(999)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.schedule, size: 14, color: suave),
+                  const SizedBox(width: 5),
+                  Text(
+                      '${hora(p['entrada'])} – ${p['saida'] == null ? 'agora' : hora(p['saida'])}${p['automatica'] == true ? ' (encerrada sozinha)' : ''}',
+                      style: const TextStyle(fontSize: 12)),
+                ]),
+              ),
+          ]),
         ],
-      ),
+        const SizedBox(height: 14),
+        _avisoFlash(),
+      ],
+    );
+  }
+
+  Widget _avisoFlash() {
+    final cor = corStatus(context, 'ausente');
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+          color: cor.withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_outline, size: 18, color: cor),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: Text.rich(TextSpan(children: [
+            TextSpan(
+                text: 'Isto não é o seu ponto. ',
+                style: TextStyle(fontWeight: FontWeight.w600)),
+            TextSpan(
+                text:
+                    'Aqui é só o monitoramento da sua atividade no RemoteWork. Continue batendo o ponto no Flash, na entrada e na saída.'),
+          ])),
+        ),
+      ]),
     );
   }
 }

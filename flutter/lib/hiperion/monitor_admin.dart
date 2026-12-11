@@ -302,7 +302,7 @@ class _RelatorioPageState
           ('No escritório', 2),
           ('Almoço', 2),
           ('Média de almoço', 2),
-          ('Ponto', 2),
+          ('Online', 2),
           ('Justificativas', 3),
         ];
         Widget linha(List<String> cel, {bool negrito = false}) => Container(
@@ -401,6 +401,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
     final senha = TextEditingController();
     final pc = TextEditingController();
     var perfil = 'funcionario';
+    var rede = false;
     var erro = '';
     await showDialog<void>(
       context: context,
@@ -412,7 +413,8 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                 nome: nome.text.trim(),
                 senha: senha.text,
                 perfil: perfil,
-                pc: pc.text.trim());
+                pc: pc.text.trim(),
+                redePublica: rede);
             if (ctx.mounted) Navigator.pop(ctx);
             if (mounted) avisar(context, 'Usuário criado.');
           } catch (e) {
@@ -450,6 +452,13 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                     DropdownMenuItem(value: p.key, child: Text(p.value)),
                 ],
                 onChanged: (v) => setState(() => perfil = v ?? perfil),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: perfil == 'admin' || rede,
+                onChanged:
+                    perfil == 'admin' ? null : (v) => setState(() => rede = v),
+                title: const Text('Pode usar a rede pública do RustDesk'),
               ),
               if (erro.isNotEmpty)
                 Padding(
@@ -494,143 +503,116 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
   static String _perfil(dynamic u) =>
       kPerfis['${u['perfil']}'] ?? (_sim(u['admin']) ? 'Admin' : 'Funcionário');
 
-  Future<void> _renomear(dynamic u) async {
+  static bool _temRede(dynamic u) =>
+      u['perfil'] == 'admin' || _sim(u['rede_publica']);
+
+  Future<void> _editar(dynamic u) async {
+    final proprio = u['usuario'] == HiperionSessao.usuario.value?.usuario;
     final nome = TextEditingController(text: '${u['nome']}');
     final login = TextEditingController(text: '${u['usuario']}');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Editar nome e login'),
-        content: SizedBox(
-          width: 380,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-                controller: nome,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Nome')),
-            TextField(
-                controller: login,
-                decoration: const InputDecoration(
-                    labelText: 'Usuário (login)',
-                    helperText:
-                        'Letras minúsculas, números, ponto, traço ou _. A senha não muda.')),
-          ]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
-          ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Salvar')),
-        ],
-      ),
-    );
-    final novoNome = nome.text.trim();
-    final novoLogin = login.text.trim().toLowerCase();
-    nome.dispose();
-    login.dispose();
-    if (ok != true) return;
-    await executar(() => PainelApi.renomear(_int(u['id']), novoNome, novoLogin),
-        sucesso: 'Usuário atualizado.');
-    // se foi o proprio usuario, o rodape pega o nome novo
-    if (u['usuario'] == HiperionSessao.usuario.value?.usuario) {
-      await HiperionSessao.validar();
-    }
-  }
-
-  Future<void> _mudarPerfil(dynamic u) async {
+    final pc = TextEditingController(text: u['pc'] is String ? u['pc'] : '');
+    final senha = TextEditingController();
     var perfil = u['perfil'] is String ? u['perfil'] as String : 'funcionario';
-    final ok = await showDialog<bool>(
+    var rede = _sim(u['rede_publica']);
+    var erro = '';
+    var salvo = false;
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text('Perfil de ${u['nome']}'),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setState) {
+        Future<void> salvar() async {
+          try {
+            await PainelApi.editarUsuario(_int(u['id']),
+                nome: nome.text.trim(),
+                usuario: login.text.trim().toLowerCase(),
+                perfil: perfil,
+                pc: pc.text.trim(),
+                redePublica: rede,
+                senha: senha.text);
+            salvo = true;
+            if (ctx.mounted) Navigator.pop(ctx);
+          } catch (e) {
+            setState(() => erro = '$e');
+          }
+        }
+
+        return AlertDialog(
+          title: Text('Editar ${u['nome']}'),
           content: SizedBox(
-            width: 380,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              for (final p in _kPerfisDescritos.entries)
-                RadioListTile<String>(
-                  value: p.key,
-                  groupValue: perfil,
-                  title: Text(p.value),
-                  onChanged: (v) => setState(() => perfil = v ?? perfil),
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(
+                    controller: nome,
+                    autofocus: true,
+                    decoration: const InputDecoration(labelText: 'Nome')),
+                TextField(
+                    controller: login,
+                    decoration: const InputDecoration(
+                        labelText: 'Usuário (login)',
+                        helperText:
+                            'Letras minúsculas, números, ponto, traço ou _.')),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: perfil,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                      labelText: 'Perfil',
+                      helperText: proprio
+                          ? 'Você não pode mudar o seu próprio perfil.'
+                          : null),
+                  items: [
+                    for (final p in _kPerfisDescritos.entries)
+                      DropdownMenuItem(value: p.key, child: Text(p.value)),
+                  ],
+                  onChanged: proprio
+                      ? null
+                      : (v) => setState(() => perfil = v ?? perfil),
                 ),
-            ]),
+                _campoPc(pc),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: perfil == 'admin' || rede,
+                  onChanged: perfil == 'admin'
+                      ? null
+                      : (v) => setState(() => rede = v),
+                  title: const Text('Pode usar a rede pública do RustDesk'),
+                  subtitle: Text(perfil == 'admin'
+                      ? 'Admin sempre pode.'
+                      : 'Aparece no menu da conta, no rodapé do app.'),
+                ),
+                TextField(
+                    controller: senha,
+                    decoration: InputDecoration(
+                        labelText: 'Nova senha (opcional)',
+                        helperText:
+                            'Deixe vazio pra manter. Se trocar: pelo menos $kSenhaMinima caracteres, e a pessoa sai de todos os PCs.')),
+                if (erro.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child:
+                        Text(erro, style: const TextStyle(color: Colors.red)),
+                  ),
+              ]),
+            ),
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
+                onPressed: () => Navigator.pop(ctx),
                 child: const Text('Cancelar')),
-            ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Salvar')),
+            ElevatedButton(onPressed: salvar, child: const Text('Salvar')),
           ],
-        ),
-      ),
+        );
+      }),
     );
-    if (ok == true && perfil != u['perfil']) {
-      await executar(() => PainelApi.mudarPerfil(_int(u['id']), perfil),
-          sucesso: 'Perfil de ${u['nome']}: ${kPerfis[perfil]}.');
+    for (final c in [nome, login, pc, senha]) {
+      c.dispose();
     }
-  }
-
-  Future<void> _ligarPc(dynamic u) async {
-    final pc = TextEditingController(text: u['pc'] is String ? u['pc'] : '');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('PC de ${u['nome']}'),
-        content: SizedBox(width: 340, child: _campoPc(pc)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
-          ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Salvar')),
-        ],
-      ),
-    );
-    final valor = pc.text.trim();
-    pc.dispose();
-    if (ok == true) {
-      await executar(() => PainelApi.ligarPc(_int(u['id']), valor),
-          sucesso: valor.isEmpty ? 'PC desligado do usuário.' : 'PC ligado.');
-    }
-  }
-
-  Future<void> _redefinir(dynamic u) async {
-    final senha = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Redefinir senha de ${u['nome']}'),
-        content: SizedBox(
-          width: 340,
-          child: TextField(
-              controller: senha,
-              decoration: InputDecoration(
-                  labelText: 'Nova senha',
-                  helperText:
-                      'Pelo menos $kSenhaMinima caracteres. A pessoa sai de todos os PCs.')),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
-          ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Redefinir')),
-        ],
-      ),
-    );
-    final valor = senha.text;
-    senha.dispose();
-    if (ok == true) {
-      await executar(() => PainelApi.redefinirSenha(_int(u['id']), valor),
-          sucesso: 'Senha redefinida.');
-    }
+    if (!salvo) return;
+    if (mounted) avisar(context, 'Usuário atualizado.');
+    // se foi o proprio usuario, o rodape pega nome, login e rede novos
+    if (proprio) await HiperionSessao.validar();
+    await recarregar();
   }
 
   Future<void> _remover(dynamic u) async {
@@ -640,6 +622,97 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
       await executar(() => PainelApi.removerUsuario(_int(u['id'])),
           sucesso: 'Usuário removido.');
     }
+  }
+
+  Widget _iniciais(dynamic u) {
+    final partes = '${u['nome']}'.trim().split(RegExp(r'\s+'));
+    final txt = partes
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
+    final cor = corMarca(context);
+    return CircleAvatar(
+      radius: 17,
+      backgroundColor: cor.withOpacity(0.15),
+      child: Text(txt.isEmpty ? '?' : txt,
+          style:
+              TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cor)),
+    );
+  }
+
+  Widget _linhaUsuario(dynamic u, bool estreito, bool edita, String? eu) {
+    final suave = corSuave(context);
+    final semPc = u['pc'] is! String;
+    final detalhes = [
+      Icon(Icons.badge_outlined, size: 15, color: suave),
+      const SizedBox(width: 4),
+      Text(_perfil(u), style: TextStyle(fontSize: 12, color: suave)),
+      const SizedBox(width: 14),
+      Icon(Icons.computer_outlined, size: 15, color: suave),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(semPc ? 'sem PC' : '${u['pc']}',
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: suave)),
+      ),
+      if (_temRede(u)) ...[
+        const SizedBox(width: 14),
+        Tooltip(
+          message: 'Pode usar a rede pública do RustDesk',
+          child: Icon(Icons.public, size: 15, color: corMarca(context)),
+        ),
+      ],
+    ];
+    return InkWell(
+      onTap: edita ? () => _editar(u) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        decoration: _linhaTopo(context),
+        child: Row(children: [
+          _iniciais(u),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(TextSpan(children: [
+                  TextSpan(
+                      text: '${u['nome']}',
+                      style: const TextStyle(fontWeight: FontWeight.w500)),
+                  TextSpan(
+                      text: '  ${u['usuario']}',
+                      style: TextStyle(fontSize: 12, color: suave)),
+                ])),
+                const SizedBox(height: 3),
+                Row(children: detalhes),
+              ],
+            ),
+          ),
+          if (edita) ...[
+            if (estreito)
+              IconButton(
+                  tooltip: 'Editar',
+                  onPressed: () => _editar(u),
+                  icon: Icon(Icons.edit_outlined,
+                      size: 18, color: corMarca(context)))
+            else
+              TextButton.icon(
+                onPressed: () => _editar(u),
+                style: TextButton.styleFrom(foregroundColor: corMarca(context)),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Editar'),
+              ),
+            if (u['usuario'] != eu)
+              IconButton(
+                tooltip: 'Remover',
+                onPressed: () => _remover(u),
+                icon: Icon(Icons.delete_outline, size: 18, color: suave),
+              ),
+          ],
+        ]),
+      ),
+    );
   }
 
   @override
@@ -666,83 +739,12 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               children: [
                 responsivo((estreito) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (!estreito)
-                            _cabecalhoTabela(context, [
-                              ('Nome', 4),
-                              ('Usuário', 3),
-                              ('Perfil', 2),
-                              ('PC', 3)
-                            ]),
-                          for (final u in lista)
-                            Container(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              decoration: _linhaTopo(context),
-                              child: Row(children: [
-                                if (estreito)
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('${u['nome']}'),
-                                        Text(
-                                            '${u['usuario']} · ${_perfil(u)} · ${u['pc'] is String ? u['pc'] : 'sem PC'}',
-                                            style: TextStyle(
-                                                fontSize: 12,
-                                                color: corSuave(context))),
-                                      ],
-                                    ),
-                                  )
-                                else ...[
-                                  Expanded(
-                                      flex: 4, child: Text('${u['nome']}')),
-                                  Expanded(
-                                      flex: 3, child: Text('${u['usuario']}')),
-                                  Expanded(flex: 2, child: Text(_perfil(u))),
-                                  Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                          u['pc'] is String ? u['pc'] : '—',
-                                          style: TextStyle(
-                                              color: u['pc'] is String
-                                                  ? null
-                                                  : corSuave(context)))),
-                                ],
-                                if (edita)
-                                  PopupMenuButton<String>(
-                                    tooltip: 'Ações',
-                                    icon: const Icon(Icons.more_vert, size: 18),
-                                    onSelected: (v) {
-                                      if (v == 'nome') _renomear(u);
-                                      if (v == 'perfil') _mudarPerfil(u);
-                                      if (v == 'pc') _ligarPc(u);
-                                      if (v == 'senha') _redefinir(u);
-                                      if (v == 'remover') _remover(u);
-                                    },
-                                    itemBuilder: (_) => [
-                                      const PopupMenuItem(
-                                          value: 'nome',
-                                          child: Text('Editar nome e login')),
-                                      if (u['usuario'] != eu)
-                                        const PopupMenuItem(
-                                            value: 'perfil',
-                                            child: Text('Mudar perfil')),
-                                      const PopupMenuItem(
-                                          value: 'pc', child: Text('Ligar PC')),
-                                      const PopupMenuItem(
-                                          value: 'senha',
-                                          child: Text('Redefinir senha')),
-                                      if (u['usuario'] != eu)
-                                        const PopupMenuItem(
-                                            value: 'remover',
-                                            child: Text('Remover')),
-                                    ],
-                                  ),
-                              ]),
-                            ),
-                        ])),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final u in lista)
+                          _linhaUsuario(u, estreito, edita, eu),
+                      ],
+                    )),
               ],
             )),
     );
