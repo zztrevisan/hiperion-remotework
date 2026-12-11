@@ -95,8 +95,9 @@ class _HiperionMenuLateralState extends State<HiperionMenuLateral> {
               item(SecaoHiperion.relatorio, Icons.calendar_month_outlined,
                   'Relatório'),
               item(SecaoHiperion.usuarios, Icons.group_outlined, 'Usuários'),
-              item(SecaoHiperion.atualizacoes, Icons.system_update_alt,
-                  'Atualizações'),
+              if (u.acessoTotal)
+                item(SecaoHiperion.atualizacoes, Icons.system_update_alt,
+                    'Atualizações'),
             ],
           ],
         ),
@@ -203,9 +204,7 @@ class _HiperionRodapeState extends State<HiperionRodape> {
                 Text(
                     podeTrocarRede() && redePublicaEmUso()
                         ? 'Rede pública'
-                        : u.admin
-                            ? 'Administrador'
-                            : 'Funcionário',
+                        : kPerfis[u.perfil] ?? 'Funcionário',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 11,

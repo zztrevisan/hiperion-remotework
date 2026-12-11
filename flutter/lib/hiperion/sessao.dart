@@ -19,17 +19,31 @@ class UsuarioPainel {
   final String nome;
   final bool admin;
   final String? pc;
+  // admin (acesso total), administracao (controla a equipe) ou funcionario
+  final String perfil;
 
-  UsuarioPainel(this.usuario, this.nome, this.admin, this.pc);
+  UsuarioPainel(this.usuario, this.nome, this.admin, this.pc, this.perfil);
+
+  bool get acessoTotal => perfil == 'admin';
 
   factory UsuarioPainel.deJson(Map<String, dynamic> j) => UsuarioPainel(
       '${j['usuario'] ?? ''}',
       '${j['nome'] ?? ''}',
       j['admin'] == true,
-      j['pc'] is String ? j['pc'] as String : null);
+      j['pc'] is String ? j['pc'] as String : null,
+      j['perfil'] is String
+          ? j['perfil'] as String
+          : j['admin'] == true
+              ? 'admin'
+              : 'funcionario');
 
-  Map<String, dynamic> paraJson() =>
-      {'usuario': usuario, 'nome': nome, 'admin': admin, 'pc': pc};
+  Map<String, dynamic> paraJson() => {
+        'usuario': usuario,
+        'nome': nome,
+        'admin': admin,
+        'pc': pc,
+        'perfil': perfil
+      };
 }
 
 enum ResultadoLogin { ok, credenciais, bloqueado, semRede, erro }
@@ -65,7 +79,8 @@ class HiperionSessao {
       _token = '${j['token'] ?? ''}';
       _expira = j['expira'] is int ? j['expira'] as int : 0;
       if (_token.isNotEmpty && sessaoAindaVale(_expira, DateTime.now())) {
-        usuario.value = UsuarioPainel.deJson(j['usuario'] as Map<String, dynamic>);
+        usuario.value =
+            UsuarioPainel.deJson(j['usuario'] as Map<String, dynamic>);
         logado.value = true;
       }
     } catch (e) {
