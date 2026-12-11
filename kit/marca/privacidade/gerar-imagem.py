@@ -29,7 +29,7 @@ def centro(texto, topo, tamanho, cor):
     larg = d.textlength(texto, font=fonte)
     d.text(((1920 - larg) / 2, topo), texto, font=fonte, fill=cor)
 
-centro('Modo privacidade', 880, 34, SUAVE)
+centro('Este computador está sendo usado remotamente', 880, 34, SUAVE)
 centro('Pressione Ctrl + P para sair', 932, 26, APAGADO)
 img.save(SAIDA, optimize=True)
 print(SAIDA, SAIDA.stat().st_size, 'bytes')
