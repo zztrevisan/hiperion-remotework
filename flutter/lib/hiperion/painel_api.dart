@@ -27,6 +27,7 @@ const _mensagens = {
   'usuario-existe': 'Já existe um usuário com esse login.',
   'pc-ocupado': 'Esse PC já está ligado a outro usuário.',
   'proprio-usuario': 'Você não pode remover o seu próprio usuário.',
+  'dono': 'Só o responsável pelo painel pode alterar usuários.',
   'ultimo-admin': 'Precisa sobrar pelo menos um administrador.',
   'github': 'Não deu para falar com o GitHub agora. Tente de novo.',
   'atualizacao-desligada':
