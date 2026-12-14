@@ -7,21 +7,28 @@ O RustDesk tem licença **AGPL-3.0**. Ela não obriga a deixar o código aberto 
 - o arquivo `LICENCE` original precisa ser mantido;
 - o nome e a logo "RustDesk" **não podem** ser usados. Por isso trocamos tudo.
 
-Quem compila é o **GitHub Actions**, então você não precisa instalar Rust, Flutter e vcpkg na sua máquina. Em repositório privado a compilação consome os minutos do plano do GitHub (o Windows conta em dobro), por isso o `enxugar-workflow.py` deixou só a versão Windows x64.
+Quem compila é o **GitHub Actions**, então você não precisa instalar Rust, Flutter e vcpkg na sua máquina. Em repositório privado a compilação consome os minutos do plano do GitHub (o Windows conta em dobro), por isso o `enxugar-workflow.py` deixou só a versão Windows x64. O Linux tem um workflow à parte, o `hiperion-linux.yml`.
 
 ## Como o repositório foi montado
 
 - `libs/hbb_common` entra como pasta normal, não como submódulo: o Actions não consegue baixar um submódulo privado.
 - O `.gitignore` original ignora PNG e SVG. O `aplicar-marca.ps1` tira essas regras, senão as imagens ficam fora do repositório e a compilação quebra.
 - `HIPERION-BASE.txt` registra de quais commits do RustDesk e do hbb_common o código partiu.
-- `.github/workflows/hiperion-windows.yml` é a compilação, disparada manualmente.
+- As compilações ficam em `.github/workflows/` e são disparadas à mão:
+
+| Workflow | Gera |
+|---|---|
+| `hiperion-windows.yml` | RemoteWork para Windows (`.exe`) |
+| `hiperion-linux.yml` | RemoteWork para Linux (`.deb`) |
+| `hiperion-suporte-windows.yml` | Suporte para Windows (`.exe`) |
+| `hiperion-suporte-linux.yml` | Suporte para Linux (`.AppImage`) |
 
 ## Compilar de novo
 
 Em **Actions**, abra **Hiperion RemoteWork - Windows** e clique em **Run workflow**. Ou:
 
 ```bash
-gh workflow run hiperion-windows.yml --repo zztrevisan/hiperion-remotework --ref main
+gh workflow run hiperion-windows.yml --repo zztrevisan/hiperion-remotework --ref main -f versao_hiperion=7
 ```
 
 Ao terminar, o instalador fica em **Releases → hiperion** e no artefato `hiperion-instalador` da execução. O arquivo se chama `HiperionRemoteWork-1.5.1-h<n>-x86_64.exe` (o `1.5.1` é a versão do RustDesk; o `h<n>` é a numeração da Hiperion, definida no campo **Numero da build Hiperion** do Run workflow) e, ao instalar, vira `HiperionRemoteWork.exe`, em `C:\Program Files\HiperionRemoteWork`.
@@ -35,7 +42,7 @@ Hoje o `kit/config.ps1` está com `$ServidorHost = 'PUBLICO'`, que usa os servid
    ```powershell
    .\kit\marca\aplicar-marca.ps1 -Repo .
    ```
-3. Faça commit, push e compile de novo. Depois, instale a versão nova nos PCs.
+3. Faça commit, push e compile de novo. Depois, libere a versão em **Atualizações**, no app.
 
 ## Artes
 
@@ -53,4 +60,4 @@ Não existe o botão **Sync fork**, porque o repositório não é um fork. Baixe
 ## Pontos de atenção
 
 - **Antivírus e SmartScreen:** um .exe sem assinatura digital gera aviso de "editor desconhecido". Para 30 PCs dá para conviver: é só clicar em "Mais informações → Executar assim mesmo". Para remover o aviso, é preciso comprar um certificado de assinatura de código.
-- **Atualização automática:** com o nome trocado, o app não oferece atualizar para o RustDesk oficial. As atualizações saem só deste repositório.
+- **Atualização:** com o nome trocado, o app não oferece atualizar para o RustDesk oficial. As atualizações saem só deste repositório.

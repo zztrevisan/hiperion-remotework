@@ -8,10 +8,22 @@
 
 ## Todo dia
 1. Abra o **HiperionRemoteWork** pelo menu Iniciar (ícone do monitor com a águia).
-2. No campo **"Controlar computador remoto"**, digite o **ID** do seu PC da empresa e clique em **Conectar**.
-3. Digite a **senha** que o TI te entregou.
+2. Entre com o **usuário** e a **senha** que o TI te passou. O login vale 12 horas.
+3. Em **Conectar a um PC**, digite o **ID** do seu PC da empresa e clique em **Conectar**. Depois da primeira vez, ele aparece na lista **Recentes**.
+4. Digite a **senha do PC** que o TI te entregou. Ela é diferente da senha do login.
+
+## Meu dia
+Na tela **Meu dia** você pode:
+- **iniciar e encerrar a atividade online**. Isso é só acompanhamento: o ponto oficial continua no **Flash**;
+- marcar a **saída e a volta do almoço**;
+- **justificar uma ausência** de até 7 dias atrás, com foto se quiser;
+- ver os seus tempos e a resposta das suas justificativas.
+
+## Atualização
+Quando aparecer **Versão nova disponível**, clique em **Atualizar**. O app fecha, atualiza e abre de novo sozinho. Termine antes o que estiver fazendo no acesso remoto.
 
 ## Regras
 - **Não desligue o PC da empresa** ao sair. Pode bloquear a tela (Windows + L), mas não desligue.
-- Não passe seu ID e senha para ninguém.
+- Não passe seu ID e suas senhas para ninguém.
+- Para trocar a senha do login, clique no seu nome, no canto de baixo, e em **Trocar senha**.
 - Se não conectar, fale com o suporte e informe o seu **ID**.
