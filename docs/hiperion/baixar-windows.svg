@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="60" viewBox="0 0 170 60" role="img" aria-label="Baixar para Windows">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A82C4"/><stop offset="1" stop-color="#2B6CA8"/></linearGradient></defs>
+<rect x=".75" y=".75" width="168.5" height="58.5" rx="13" fill="url(#g)" stroke="#4F95D3" stroke-width="1.5"/>
+<g transform="translate(18 17)" fill="#fff"><path d="M0 0h12.2v12.2H0zM13.8 0H26v12.2H13.8zM0 13.8h12.2V26H0zM13.8 13.8H26V26H13.8z"/></g>
+<text x="60" y="25" font-family="'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" fill="#fff" fill-opacity=".82">Baixar para</text>
+<text x="60" y="44" font-family="'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="600" fill="#fff">Windows</text>
+</svg>

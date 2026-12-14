@@ -10,9 +10,9 @@
 Acesso remoto, acompanhamento da equipe e suporte a clientes<br>
 da **Hiperion Assessoria Contábil**, num app só nosso.
 
-[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows-2B6CA8?style=for-the-badge)](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion)
-[![Baixar para Linux](https://img.shields.io/badge/Baixar-Linux-2B6CA8?style=for-the-badge)](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux)
-[![Baixar o Suporte](https://img.shields.io/badge/Baixar-Suporte-14213D?style=for-the-badge)](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte)
+<a href="https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion"><img src="docs/hiperion/baixar-windows.svg" alt="Baixar o RemoteWork para Windows" height="60"></a>&nbsp;
+<a href="https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux"><img src="docs/hiperion/baixar-linux.svg" alt="Baixar o RemoteWork para Linux" height="60"></a>&nbsp;
+<a href="https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte"><img src="docs/hiperion/baixar-suporte.svg" alt="Baixar o Hiperion Suporte, para clientes" height="60"></a>
 
 [O app](#o-app) · [Suporte](#hiperion-suporte) · [Como funciona](#como-funciona) · [Instalar](#instalar) · [Compilar](#compilar) · [Guias](#guias) · [Licença](#origem-e-licença)
 
