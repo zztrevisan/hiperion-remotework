@@ -44,11 +44,15 @@ empacotador portátil e descarta a alteração. Nada disso é commitado.
 ## Como usar
 
 **Cliente:**
-1. Baixa e executa o `HiperionSuporte-...exe` (dois cliques, não instala).
+1. Abre o `HiperionSuporte-...` (dois cliques, não instala). No Linux, antes marca o arquivo como executável em Propriedades.
 2. Aparece a janela "Hiperion Suporte" com **ID** e **senha temporária**.
 3. Passa esses dois dados pro técnico e acompanha a sessão.
+4. Se o técnico precisar de permissão de administrador, clica em **Aceitar e elevar** (só no Windows).
 
-**Técnico:** conecta pelo app, com o ID e a senha que o cliente passou.
+**Técnico:** conecta pelo RemoteWork, com o ID e a senha que o cliente passou. Se o modo de privacidade
+estiver ligado no programa dele, aparece um aviso de "não suportado": é só clicar em OK.
+
+O Suporte não se atualiza sozinho. A cada versão, mande o arquivo novo.
 
 Ao fechar, o empacotador portátil limpa a cópia temporária que extraiu. O que pode sobrar é a
 pasta de config `%APPDATA%\HiperionSuporte`; para apagar também:
@@ -59,13 +63,10 @@ Remove-Item "$env:APPDATA\HiperionSuporte" -Recurse -Force -ErrorAction Silently
 
 ## Servidor
 
-Hoje o suporte usa o **servidor público do RustDesk**, igual ao app nesta fase de testes.
-Técnico e cliente precisam estar no **mesmo servidor** para se enxergarem.
+Por enquanto o suporte usa o **servidor público do RustDesk**, igual ao app. Depois os dois vão para
+a rede da Hiperion. Técnico e cliente precisam estar no **mesmo servidor** para se enxergarem.
 
-Quando o servidor **interno** da Hiperion entrar no ar (só para os funcionários), o suporte
-deve continuar no **público** (o cliente externo só alcança o público). Nesse momento:
-
-1. Fixe o servidor público em `kit/marca/aplicar-suporte.ps1` (RENDEZVOUS_SERVERS + RS_PUB_KEY),
-   para a variante de suporte não herdar o servidor interno.
-2. No app dos funcionários, use o **modo de conexão "servidor do cliente"** para falar com o
-   suporte (ver pedido dos dois modos de conexão).
+- O servidor público pode exigir que o **técnico** entre com uma conta (Google ou GitHub, por
+  exemplo). O cliente não precisa de conta.
+- Na mudança para a rede da Hiperion, o servidor precisa aceitar conexões da internet, porque o
+  cliente está fora da empresa. Será preciso gerar o Suporte de novo e mandar o arquivo novo aos clientes.

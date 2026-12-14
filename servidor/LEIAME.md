@@ -70,17 +70,27 @@ Ele sobe junto, pelo mesmo `docker-compose.yml`: o serviço `monitor` (Node.js +
 4. No `kit/config.ps1`, preencha `$MonitorUrl = 'https://painel.hiperion.com.br'`. Coloque `$MonitorSegredo` com o mesmo segredo no `kit/config.local.ps1`, que fica fora do Git. O `instalar-pc-empresa.ps1` passa a instalar o agente.
 5. Abra `https://painel.hiperion.com.br` e entre com o usuário e a senha do `.env`.
 
-**Quem acessa o painel:** o usuário e a senha do `.env` criam o primeiro administrador, só na primeira subida. Depois de entrar, troque a senha e crie um usuário para cada pessoa em **Usuários**. Há dois perfis: o **administrador** vê todos, gerencia usuários e aprova justificativas, e o **funcionário** vê só o próprio dia. Vincule cada funcionário ao PC dele em **Usuários**. O login dura 12 horas, e cinco senhas erradas bloqueiam aquele usuário naquele IP por 15 minutos.
+**Quem acessa o painel:** o usuário e a senha do `.env` criam o primeiro administrador, só na primeira subida. Depois de entrar, troque a senha e crie um usuário para cada pessoa em **Usuários**. Vincule cada funcionário ao PC dele na mesma tela. O login dura 12 horas, e cinco senhas erradas bloqueiam aquele usuário naquele IP por 15 minutos.
+
+| Perfil | O que faz |
+|---|---|
+| **Admin** | Tudo: usuários, atualizações e ativar o coletor nos PCs |
+| **Administração** | Vê a equipe, aprova justificativas e vê o relatório. Na lista de usuários, só consulta |
+| **Funcionário** | Vê só o próprio dia |
+
+Tudo isso também está **dentro do app**, sem abrir o navegador.
+
+**Atividade online:** o funcionário marca quando começa e quando termina. Se esquecer aberta, ela fecha sozinha depois de 12 horas. É só acompanhamento: o ponto oficial continua no Flash.
 
 **Almoço e justificativas:** o funcionário marca a saída e a volta do almoço com um clique. Esse tempo não conta como ativo nem como ausente, e um almoço esquecido aberto fecha sozinho depois de 4 horas. Ele também pode justificar uma ausência de até 7 dias atrás, com motivo e foto ou print opcional, e o administrador aprova ou recusa. O painel mostra o tempo justificado sem alterar o tempo ausente medido. Isso não substitui o controle de ponto oficial da empresa.
 
-**Relatório mensal:** no menu do administrador, **Relatório mensal** abre os totais do mês por funcionário: dias com acesso remoto, tempo ativo, ausente, justificado, no escritório e de almoço, e as justificativas. Dá para baixar a planilha, que abre direto no Excel, ou imprimir e salvar em PDF.
+**Relatório mensal:** para Admin e Administração, **Relatório mensal** abre os totais do mês por funcionário: dias com acesso remoto, tempo ativo, ausente, justificado, no escritório e de almoço, e as justificativas. Dá para baixar a planilha, que abre direto no Excel. No navegador, também dá para imprimir e salvar em PDF.
 
 **Fotos:** o administrador clica no círculo do cartão para colocar ou trocar a foto do funcionário. Sem foto, aparecem as iniciais. A foto vai para 256×256, fica só no banco do painel e só quem tem login vê.
 
 ![Exemplo do painel](monitor/exemplo-painel.png)
 
-**Como o agente funciona:** é uma tarefa agendada que inicia no logon, na sessão do usuário do PC da empresa. A cada minuto ele envia o nome do PC, se há acesso remoto aberto e há quantos segundos foi o último uso de teclado ou mouse. Mais nada.
+**Como o agente funciona:** é uma tarefa agendada que inicia no logon, na sessão do usuário do PC da empresa. Na h6, o Admin ativa em **Monitorar este PC**, no menu da conta; também dá para instalar pelo [kit](../kit/LEIAME.md#coletor-de-atividade). Sem ele, o PC aparece como **Sem coleta**. A cada minuto ele envia o nome do PC, se há acesso remoto aberto e há quantos segundos foi o último uso de teclado ou mouse. Mais nada.
 
 | Status | Quando |
 |---|---|
@@ -101,11 +111,11 @@ Ele sobe junto, pelo mesmo `docker-compose.yml`: o serviço `monitor` (Node.js +
 
 ## Atualização dos apps
 
-O RemoteWork não procura atualização sozinho: o app não consulta o RustDesk e nada aparece para o usuário. Quem decide é o administrador, no painel, em **menu → Atualizações**:
+O app nunca consulta o RustDesk. Quem decide a versão é o **Admin**, em **Atualizações**, no app ou no painel:
 
 1. Rode o workflow **Hiperion RemoteWork - Windows**. O instalador novo aparece na lista **Versões no GitHub**.
 2. Clique em **Liberar para os PCs**.
-3. Cada PC confere ao ligar e todo dia às 3h. Se a versão liberada for outra, ele baixa, confere tamanho e SHA-256 e instala em silêncio. Se alguém estiver conectado ao PC naquela hora, fica para a próxima conferência.
+3. Quem está na h6 ou mais nova, no Windows, vê **Versão nova disponível** no app e atualiza com um clique. Os PCs com o coletor também atualizam sozinhos, ao ligar e às 3h. O arquivo só é instalado se o SHA-256 bater, e nunca com alguém conectado ao PC.
 4. A tabela **PCs** mostra o resultado de cada um: atualizado, versão anterior ou falhou.
 
 **Configurar (uma vez):**
@@ -114,19 +124,21 @@ O RemoteWork não procura atualização sozinho: o app não consulta o RustDesk 
    - **Repository access:** só `hiperion-remotework`;
    - **Permissions:** *Contents* = Read-only e *Variables* = Read and write.
 2. No painel (variáveis da Vercel ou `.env` no servidor), coloque o token em `ATUALIZACAO_GITHUB_TOKEN` e publique de novo.
-3. Nos PCs, o kit instala o atualizador junto com o app quando `$MonitorUrl` e `$MonitorSegredo` estão preenchidos (veja [`../kit/LEIAME.md`](../kit/LEIAME.md)).
+3. Nos PCs com h5 ou anterior, instale a versão nova à mão uma vez. Da h6 em diante o atualizador vem no instalador (veja [`../kit/LEIAME.md`](../kit/LEIAME.md#atualização)).
 
 Como funciona por dentro:
 
 - O token do GitHub fica só no painel. O PC recebe um link de download que vale poucos minutos.
 - A versão liberada fica guardada na variável `HIPERION_LIBERADA` do repositório, e não no banco, porque o banco da Vercel some quando a função reinicia.
-- Cada PC usa um token próprio para o atualizador, diferente do token do agente de atividade. Assim, o PC de casa não consegue mandar sinal de atividade.
+- Saber qual versão está liberada é público. O link do arquivo exige o login de quem clicou ou o token do coletor daquele PC. Por isso o PC de casa, sem coletor, só atualiza pelo clique.
+- O atualizador antigo, do kit, usa um token próprio por PC, diferente do token do coletor.
 
 **Limites:**
 
-- **Cada build substitui o arquivo anterior no release.** Depois de compilar de novo, libere a versão nova; a anterior some da lista.
+- **Suba o número `h` a cada build.** Compilar de novo com o mesmo número troca o arquivo, e é preciso liberar outra vez. O app só instala versão de número maior: não dá para voltar para uma anterior por aqui.
+- **Só Windows.** No Linux, instale o `.deb` novo à mão.
 - **Sessões que partem do PC:** o atualizador só sabe quando alguém está conectado **ao** PC. No PC de casa, um acesso aberto dali para a empresa às 3h seria fechado pela atualização.
-- **Precisa validar no piloto:** a instalação por cima de uma versão já instalada (`--silent-install`) e o atualizador rodando como SYSTEM.
+- **Comece por um PC.** A troca de versão foi testada num Windows real, com usuário comum e sem ninguém logado. Falta confirmar num PC da empresa.
 
 ## Cuidados
 

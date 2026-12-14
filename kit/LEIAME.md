@@ -16,8 +16,8 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
 | `marca/` | Script que aplica a marca no código do app e guia de compilação no GitHub Actions |
 | `instalar-pc-empresa.ps1` | Roda no PC da empresa: instala, define senha, impede o PC de dormir e salva ID e senha em `acessos.csv` |
 | `instalar-pc-casa.cmd` / `.ps1` | Vai para o funcionário instalar em casa |
-| `instalar-atualizador.ps1` | Adiciona só o atualizador a um PC que já tem o app (sem reinstalar nem mexer na senha) |
-| `instalar-coletor.ps1` | Adiciona só o coletor de atividade a um PC da empresa que já tem o app. Sem ele, o monitor não recebe nada desse PC |
+| `instalar-atualizador.ps1` | Adiciona só o atualizador do kit a um PC que já tem o app. Da h6 em diante não precisa |
+| `instalar-coletor.ps1` | Adiciona só o coletor de atividade a um PC da empresa que já tem o app. Na h6 dá para fazer pelo app |
 | `GUIA-FUNCIONARIO.md` | Instruções de 1 página para o funcionário |
 
 ## Ordem para colocar no ar
@@ -29,27 +29,41 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\instalar-pc-empresa.ps1 -Funcionario "Nome"
    ```
-6. **Funcionários:** entregue o ID, a senha, a pasta `config.ps1 + comum.ps1 + instalar-pc-casa.*` e o guia.
+6. **Funcionários:** entregue o ID, a senha, a pasta `config.ps1 + comum.ps1 + instalar-pc-casa.*` e o guia. Crie também o usuário de cada um em **Usuários**, no app: sem login não dá para conectar.
 
-## Atualização automática
+## Atualização
 
-Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, os dois instaladores criam a tarefa **HiperionRemoteWork Atualizacao**. Ela roda como sistema ao ligar o PC e todo dia às 3h e instala a versão que o administrador liberou no painel (veja [`../servidor/LEIAME.md`](../servidor/LEIAME.md#atualização-dos-apps)). O log fica em `C:\ProgramData\HiperionRemoteWork\atualizador\atualizador.log`.
+**A partir da h6, o próprio app cuida disso.** O instalador do Windows registra a tarefa **HiperionRemoteWork Atualizador**, sem precisar do segredo nem do kit. O Admin libera a versão em **Atualizações** (veja [`../servidor/LEIAME.md`](../servidor/LEIAME.md#atualização-dos-apps)) e:
 
-O PC de casa só recebe o atualizador se for instalado com o `config.local.ps1`, que tem o segredo. A cópia entregue ao funcionário não leva esse arquivo. Por isso, para ter atualização automática em casa, a instalação precisa ser feita pela TI da Hiperion (por acesso remoto ou com o PC em mãos). Sem o segredo, o instalador avisa e instala o app sem o atualizador.
+- **Quem tem o app** vê **Versão nova disponível** e atualiza com um clique, sem ser administrador do PC.
+- **PC com o coletor** também atualiza sozinho, 2 minutos depois de ligar e às 3h.
+- Com alguém conectado ao PC, a atualização não roda: tente de novo quando a pessoa sair.
 
-### PCs que já têm o app (instalados antes do atualizador)
+O log fica em `C:\ProgramData\HiperionRemoteWork\atualizador\atualizador.log`.
 
-Num PC que já roda o app mas não tem a tarefa de atualização, não é preciso reinstalar. Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, abra o PowerShell como administrador e rode:
+**PC com h5 ou anterior:** instale a h6 (ou mais nova) à mão uma vez. Daí em diante o botão aparece.
+
+**Linux:** não há atualização pelo app. Baixe o `.deb` novo e instale.
+
+### Atualizador do kit
+
+Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, os dois instaladores também criam a tarefa **HiperionRemoteWork Atualizacao**, anterior à da h6. Ela roda ao ligar o PC e às 3h e instala a versão liberada. Sem o segredo, o instalador avisa e segue sem essa tarefa.
+
+Para pôr essa tarefa num PC antigo sem reinstalar o app, abra o PowerShell como administrador:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar-atualizador.ps1
 ```
 
-Ele cria a tarefa e já roda a primeira verificação, mostrando o `atualizador.log` no fim. Use `-SemRodar` para só criar a tarefa. **Faça primeiro num PC piloto:** a instalação da versão liberada por cima de uma já existente, como sistema, deve ser conferida num PC antes de liberar para todos.
+Ele já faz a primeira verificação e mostra o log no fim. Use `-SemRodar` para só criar a tarefa. Comece por um PC piloto.
 
-## Coletor de atividade em PCs que já têm o app
+## Coletor de atividade
 
-O monitor só registra os PCs que têm o coletor. Instalar só o app não basta. Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, abra o PowerShell como administrador no PC da empresa e rode:
+O monitor só registra os PCs que têm o coletor. Instalar só o app não basta.
+
+**Pelo app (h6 ou mais nova, no Windows):** no PC da empresa, entre com um usuário **Admin**, abra o menu da conta, no canto de baixo, e escolha **Monitorar este PC**. Escolha a pessoa e confirme a permissão de administrador do Windows. Não precisa do segredo.
+
+**Pelo kit:** o `instalar-pc-empresa.ps1` já instala o coletor. Num PC que só tem o app, com `$MonitorUrl` e `$MonitorSegredo` preenchidos, rode como administrador:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar-coletor.ps1 -Funcionario "Nome"
