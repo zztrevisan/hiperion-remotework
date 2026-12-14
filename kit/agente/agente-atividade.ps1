@@ -16,10 +16,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $cfg = Get-Content $Config -Raw | ConvertFrom-Json
 
-# um agente por sessao, mesmo se a tarefa disparar duas vezes
-$criado = $false
-$mutex = New-Object Threading.Mutex($true, "Local\HiperionRemoteWorkAgente", [ref]$criado)
-if (-not $criado) { exit }
+# um agente por sessao, mesmo se a tarefa disparar duas vezes. O teste (-UmaVez) fica fora:
+# se ele pegasse a vez, o agente da tarefa sairia e o PC ficaria sem coleta ate o proximo logon
+if (-not $UmaVez) {
+    $criado = $false
+    $mutex = New-Object Threading.Mutex($true, "Local\HiperionRemoteWorkAgente", [ref]$criado)
+    if (-not $criado) { exit }
+}
 
 Add-Type @'
 using System;
@@ -49,6 +52,14 @@ function Test-AcessoRemoto {
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $cabecalho = @{ Authorization = "Bearer $($cfg.token)" }
 
+# so as mudancas (comecou a falhar, voltou a enviar), para o arquivo nao crescer a cada minuto
+$registro = "$env:LOCALAPPDATA\$($cfg.app)\agente.log"
+New-Item -ItemType Directory -Force (Split-Path $registro) | Out-Null
+function Write-Registro([string]$Texto) {
+    Add-Content $registro "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Texto" -Encoding UTF8 -ErrorAction SilentlyContinue
+}
+$situacao = ''
+
 while ($true) {
     $corpo = @{
         pc          = $cfg.pc
@@ -57,12 +68,17 @@ while ($true) {
         ocioso      = [HiperionOcioso]::Segundos()
     }
     try {
+        # em bytes: com texto, o PowerShell 5.1 manda em ISO-8859-1 e os acentos do nome se perdem
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($corpo | ConvertTo-Json -Compress))
         $r = Invoke-RestMethod "$($cfg.url)/api/sinal" -Method Post -Headers $cabecalho `
-            -ContentType 'application/json' -Body ($corpo | ConvertTo-Json -Compress) -TimeoutSec 15
+            -ContentType 'application/json; charset=utf-8' -Body $bytes -TimeoutSec 15
+        if ($situacao -ne 'ok') { Write-Registro "Enviando para $($cfg.url) como $($cfg.pc)."; $situacao = 'ok' }
         if ($UmaVez) { $corpo; "Painel respondeu: $($r.status)"; break }
     } catch {
         # sem internet ou painel fora do ar: tenta de novo no proximo minuto
         if ($UmaVez) { $corpo; throw }
+        $falha = "Falha ao enviar: $($_.Exception.Message)"
+        if ($situacao -ne $falha) { Write-Registro $falha; $situacao = $falha }
     }
     Start-Sleep -Seconds 60
 }
