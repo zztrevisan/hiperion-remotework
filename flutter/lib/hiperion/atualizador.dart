@@ -163,21 +163,24 @@ class CartaoAtualizacao extends StatelessWidget {
       decoration: BoxDecoration(
           color: corMarca(context).withOpacity(0.14),
           borderRadius: BorderRadius.circular(10)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Versão nova disponível',
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: corTexto(context))),
-        const SizedBox(height: 8),
-        ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: kCorMarca,
-                foregroundColor: Colors.white,
-                elevation: 0),
-            onPressed: aoTocar,
-            child: const Text('Atualizar')),
-      ]),
+      child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Versão nova disponível',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: corTexto(context))),
+            const SizedBox(height: 8),
+            ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: kCorMarca,
+                    foregroundColor: Colors.white,
+                    elevation: 0),
+                onPressed: aoTocar,
+                child: const Text('Atualizar')),
+          ]),
     );
   }
 }
