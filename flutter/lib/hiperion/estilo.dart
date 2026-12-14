@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/consts.dart';
 
 // Mesmas cores e nomes do painel web (public/index.html), pra as duas telas falarem a mesma lingua.
 const kStatusNomes = {
@@ -126,6 +128,28 @@ String diaLegivel(String dia) {
 
 String tamanho(dynamic bytes) =>
     bytes is num ? '${(bytes / 1048576).toStringAsFixed(1)} MB' : '—';
+
+Color? corTexto(BuildContext context) =>
+    Theme.of(context).textTheme.bodyMedium?.color;
+
+/// Simbolo do sistema do PC, na cor pedida.
+Widget iconeSistema(String plataforma, {required Color cor, double size = 14}) {
+  final nome = switch (plataforma) {
+    kPeerPlatformWindows => 'Windows',
+    kPeerPlatformLinux => 'Linux',
+    kPeerPlatformMacOS => 'macOS',
+    kPeerPlatformAndroid => 'Android',
+    _ => '',
+  };
+  if (nome.isEmpty) return const SizedBox.shrink();
+  return Tooltip(
+    message: nome,
+    child: ColorFiltered(
+      colorFilter: ColorFilter.mode(cor, BlendMode.srcIn),
+      child: getPlatformImage(plataforma, size: size),
+    ),
+  );
+}
 
 Color corSuave(BuildContext context) =>
     Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7) ??
