@@ -391,6 +391,7 @@ jobs:
           APP=${{ inputs.variant == 'suporte' && 'HiperionSuporte' || 'HiperionRemoteWork' }}
           cp -r ./rustdesk ./hiperion-dist
           mv ./hiperion-dist/rustdesk.exe ./hiperion-dist/$APP.exe
+          if [ "$APP" = HiperionSuporte ]; then cat kit/marca/arte/LICENCA.txt LICENCE > ./hiperion-dist/LICENCA.txt; rm -f ./hiperion-dist/WindowInjection.dll; fi
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt

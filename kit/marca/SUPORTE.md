@@ -9,7 +9,10 @@ O cliente executa, vê a janela, te passa o ID e a senha, você conecta, resolve
   `--install`, `--silent-install` e `--update`. Não cria serviço nem inicialização automática.
 - **Nome próprio:** aparece como **"Hiperion Suporte"** e usa uma pasta de config separada
   (`%APPDATA%\HiperionSuporte`), sem colidir com o app fixo dos funcionários.
-- **Sem marca RustDesk** (vem da marca já aplicada no app).
+- **Sem marca RustDesk** nas telas e nas propriedades do arquivo. O crédito que a licença exige
+  fica no `LICENCA.txt`, dentro do pacote.
+- **Sem modo de privacidade:** o técnico não consegue cobrir a tela do cliente. O programa do
+  técnico guarda essa opção ligada e a religava sozinho; no suporte o pedido é recusado.
 - **Ícone próprio:** a águia com fone (`kit/marca/arte/icone-suporte.png`), para o cliente não
   confundir com o app dos funcionários.
 - **Tela mínima:** só recebe conexão. A janela é compacta e mostra o ícone, uma instrução curta,
@@ -31,6 +34,9 @@ o cliente saber — isso é o que te protege (LGPD e confiança).
 2. Ao terminar, baixe o executável em um destes lugares:
    - artefato **`hiperion-suporte`** da própria execução; ou
    - release com a tag **`hiperion-suporte`** (`HiperionSuporte-1.5.1-h<n>-x86_64.exe`).
+
+Para Linux, o workflow é **"Hiperion Suporte - Linux"** e sai um AppImage (64 bits), que abre sem
+instalar: o cliente marca o arquivo como executável e dá dois cliques.
 
 Por baixo, a CI aplica `kit/marca/aplicar-suporte.ps1` sobre o código já marcado, compila o
 empacotador portátil e descarta a alteração. Nada disso é commitado.

@@ -11,6 +11,15 @@ on:
         description: "Numero da build Hiperion (vira -h<n> no nome do arquivo)"
         type: string
         default: "1"
+  workflow_call:
+    inputs:
+      versao_hiperion:
+        type: string
+        default: "1"
+      variant:
+        # "suporte" gera o Hiperion Suporte: um AppImage, que abre sem instalar
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -52,7 +61,14 @@ jobs:
           submodules: false
 
       - name: Apply Hiperion Linux package names
-        run: python3 ./kit/marca/aplicar-linux.py .
+        run: python3 ./kit/marca/aplicar-linux.py . ${{ inputs.variant }}
+
+      - name: Apply Hiperion support overlay
+        if: inputs.variant == 'suporte'
+        shell: pwsh
+        run: |
+          sudo apt-get install -y imagemagick
+          ./kit/marca/aplicar-suporte.ps1 -Repo .
 
       - name: Grava o numero da build Hiperion
         run: echo "${{ inputs.versao_hiperion }}" > flutter/assets/hiperion-build.txt
@@ -191,18 +207,26 @@ jobs:
             python3 ./build.py --flutter --skip-cargo
             mkdir -p SignOutput
             mv rustdesk-${{ env.VERSION }}.deb SignOutput/HiperionRemoteWork-${{ env.VERSION }}-h${{ inputs.versao_hiperion }}-x86_64.deb
+            cp -L /usr/lib/x86_64-linux-gnu/libxdo.so.3 ./libxdo.so.3
+
+      - name: Monta o AppImage do Suporte
+        if: inputs.variant == 'suporte'
+        run: |
+          sudo chown -R "$USER" SignOutput
+          ./kit/marca/montar-appimage.sh SignOutput/HiperionRemoteWork-*.deb libxdo.so.3 "SignOutput/HiperionSuporte-${{ env.VERSION }}-h${{ inputs.versao_hiperion }}-x86_64.AppImage"
+          rm SignOutput/*.deb
 
       - name: Upload deb
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: hiperion-linux
-          path: ./SignOutput/HiperionRemoteWork-*.deb
+          name: ${{ inputs.variant == 'suporte' && 'hiperion-suporte-linux' || 'hiperion-linux' }}
+          path: ./SignOutput/Hiperion*
           if-no-files-found: error
 
       - name: Publish Release
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
         with:
           prerelease: true
-          tag_name: hiperion-linux
+          tag_name: ${{ inputs.variant == 'suporte' && 'hiperion-suporte' || 'hiperion-linux' }}
           files: |
-            ./SignOutput/HiperionRemoteWork-*.deb
+            ./SignOutput/Hiperion*

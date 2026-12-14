@@ -2,14 +2,16 @@
 # O codigo Linux chama o servico, o binario e o atalho pelo nome do app em minusculas
 # (systemctl enable hiperionremotework, grep 'hiperionremotework --server'...), entao o pacote
 # precisa usar esse nome tambem. Nada disso fica no repositorio: a CI descarta no fim.
-# Uso: python3 aplicar-linux.py <pasta do repositorio>
+# Uso: python3 aplicar-linux.py <pasta do repositorio> [suporte]
 import base64
 import re
 import sys
 from pathlib import Path
 
-NOME = 'hiperionremotework'
-TITULO = 'Hiperion RemoteWork'
+SUPORTE = sys.argv[2:] == ['suporte']
+NOME = 'hiperionsuporte' if SUPORTE else 'hiperionremotework'
+TITULO = 'Hiperion Suporte' if SUPORTE else 'Hiperion RemoteWork'
+ICONE = 'arte/icone-suporte.png' if SUPORTE else 'arte/icone.png'
 
 repo = Path(sys.argv[1])
 falhas = []
@@ -43,7 +45,7 @@ trocar('flutter/linux/my_application.cc', '_set_title(header_bar, "rustdesk")', 
 trocar('flutter/linux/my_application.cc', '_set_title(window, "rustdesk")', f'_set_title(window, "{TITULO}")')
 
 # o GNOME prefere o icone .svg ao .png, e o scalable.svg do repositorio e o do RustDesk
-icone = base64.b64encode((Path(__file__).parent / 'arte/icone.png').read_bytes()).decode('ascii')
+icone = base64.b64encode((Path(__file__).parent / ICONE).read_bytes()).decode('ascii')
 (repo / 'res/scalable.svg').write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
     'width="512" height="512" viewBox="0 0 512 512">'
