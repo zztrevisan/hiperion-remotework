@@ -105,7 +105,7 @@ Tudo isso também está **dentro do app**, sem abrir o navegador.
 - Com `IPS_PERMITIDOS` = IP do escritório, o painel só aceita sinais vindos da rede da empresa. Um script rodando em casa não consegue fingir estar ativo.
 - Limite: alguém com conhecimento técnico, conectado ao próprio PC da empresa, pode rodar algo que simule uso. Nenhuma ferramenta desse tipo impede isso 100%.
 
-**LGPD:** antes de ligar o monitoramento, avise os funcionários por escrito: o que é coletado (status, tempos e foto, se usar), para quê e quem vê o painel.
+**LGPD:** antes de ligar o monitoramento, avise os funcionários por escrito: o que é coletado (status, tempos e foto, se usar), para quê e quem vê o painel. Há um modelo pronto em [`TERMO-LGPD.md`](TERMO-LGPD.md), para preencher e passar pelo jurídico.
 
 **Precisa validar no piloto:** o agente detecta o acesso remoto pelo processo `HiperionRemoteWork.exe --cm`, que o app abre quando alguém conecta. Pelo código do RustDesk, ele fecha quando a sessão termina, mas isso precisa ser confirmado com o app compilado.
 
