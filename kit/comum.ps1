@@ -61,6 +61,33 @@ function Install-App([string]$Origem) {
     }
 }
 
+# Agente de atividade (coletor): tarefa que roda na sessao de quem fizer logon neste PC
+function Install-Agente([string]$Funcionario) {
+    if (-not $MonitorUrl -or -not $MonitorSegredo) { throw 'Preencha $MonitorUrl no config.ps1 e $MonitorSegredo no config.local.ps1 (o mesmo do painel).' }
+    if ($MonitorSegredo -eq 'COLE_AQUI_O_MONITOR_SEGREDO') {
+        throw 'O $MonitorSegredo ainda esta com o texto de exemplo. Cole o MONITOR_SEGREDO real (o mesmo do painel) no config.local.ps1.'
+    }
+    Write-Host 'Instalando o agente de atividade...'
+    $pasta = "$env:ProgramData\$NomeApp\agente"
+    New-Item -ItemType Directory -Force $pasta | Out-Null
+    Copy-Item "$PSScriptRoot\agente\agente-atividade.ps1" $pasta -Force
+
+    # token so deste PC: HMAC(segredo, nome do PC), o mesmo calculo do servidor
+    $hmac = New-Object Security.Cryptography.HMACSHA256 (,[Text.Encoding]::UTF8.GetBytes($MonitorSegredo))
+    $token = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($env:COMPUTERNAME.ToLower())) | ForEach-Object { $_.ToString('x2') })
+    @{ url = $MonitorUrl.TrimEnd('/'); token = $token; pc = $env:COMPUTERNAME; funcionario = $Funcionario; app = $NomeApp } |
+        ConvertTo-Json | Set-Content "$pasta\agente.json" -Encoding UTF8
+
+    # roda na sessao de quem fizer logon (S-1-5-32-545 = grupo Usuarios, em qualquer idioma)
+    $acao = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$pasta\agente-atividade.ps1`""
+    $config = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `
+        -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName "$NomeApp Atividade" -Action $acao -Trigger (New-ScheduledTaskTrigger -AtLogOn) `
+        -Principal (New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-545' -RunLevel Limited) -Settings $config -Force | Out-Null
+    Start-ScheduledTask -TaskName "$NomeApp Atividade"
+}
+
 # Atualizador: tarefa do Windows que roda como SYSTEM ao ligar o PC e todo dia as 3h e instala
 # a versao liberada no painel. Fica fora do app: nada aparece para o usuario.
 function Install-Atualizador {

@@ -154,25 +154,6 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     );
   }
 
-  InputDecoration _decoracao(String dica, IconData icone, {Widget? fim}) {
-    OutlineInputBorder borda(Color cor) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: cor));
-    return InputDecoration(
-      hintText: dica,
-      isDense: true,
-      filled: true,
-      fillColor: corCaixa(context),
-      hoverColor: Colors.transparent,
-      prefixIcon: Icon(icone, size: 20, color: corSuave(context)),
-      suffixIcon: fim,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      border: borda(corLinha(context)),
-      enabledBorder: borda(corLinha(context)),
-      focusedBorder: borda(corMarca(context)),
-    );
-  }
-
   Widget _campoId() {
     return Row(children: [
       Expanded(
@@ -180,8 +161,8 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
           controller: _id,
           style: const TextStyle(fontSize: 17),
           onSubmitted: (_) => _conectar(_idDigitado),
-          decoration:
-              _decoracao('Digite o ID do PC', Icons.desktop_windows_outlined),
+          decoration: decoracaoCampo(
+              context, 'Digite o ID do PC', Icons.desktop_windows_outlined),
         ),
       ),
       const SizedBox(width: 10),
@@ -279,7 +260,8 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
       controller: _busca,
       onChanged: (_) => setState(() {}),
       style: const TextStyle(fontSize: 14),
-      decoration: _decoracao('Buscar pessoa, PC ou ID', Icons.search,
+      decoration: decoracaoCampo(
+          context, 'Buscar pessoa, PC ou ID', Icons.search,
           fim: _busca.text.isEmpty
               ? null
               : IconButton(
@@ -363,44 +345,12 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     );
   }
 
-  Widget _avatar(Peer p) {
-    final iniciais = _nome(p)
-        .split(RegExp(r'[\s._-]+'))
-        .where((t) => t.isNotEmpty)
-        .take(2)
-        .map((t) => t.characters.first.toUpperCase())
-        .join();
-    final cor = p.online ? corMarca(context) : corSuave(context);
-    return SizedBox(
-      width: 42,
-      height: 42,
-      child: Stack(children: [
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: cor.withOpacity(0.15),
-          child: Text(iniciais,
-              style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w600, color: cor)),
-        ),
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                shape: BoxShape.circle),
-            child: Tooltip(
-              message: p.online ? 'Online' : 'Offline',
-              child: Ponto(
-                  p.online ? corStatus(context, 'presencial') : Colors.grey,
-                  tamanho: 10),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
+  Widget _avatar(Peer p) => AvatarPessoa(
+        _nome(p),
+        cor: p.online ? corMarca(context) : corSuave(context),
+        corPonto: p.online ? corStatus(context, 'presencial') : Colors.grey,
+        dica: p.online ? 'Online' : 'Offline',
+      );
 
   Widget _textos(Peer p, {bool comId = false}) {
     final suave = TextStyle(fontSize: 12, color: corSuave(context));

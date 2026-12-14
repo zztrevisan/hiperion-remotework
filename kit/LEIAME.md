@@ -17,6 +17,7 @@ Baseado no RustDesk (gratuito, AGPL-3.0), com a marca Hiperion e servidor própr
 | `instalar-pc-empresa.ps1` | Roda no PC da empresa: instala, define senha, impede o PC de dormir e salva ID e senha em `acessos.csv` |
 | `instalar-pc-casa.cmd` / `.ps1` | Vai para o funcionário instalar em casa |
 | `instalar-atualizador.ps1` | Adiciona só o atualizador a um PC que já tem o app (sem reinstalar nem mexer na senha) |
+| `instalar-coletor.ps1` | Adiciona só o coletor de atividade a um PC da empresa que já tem o app. Sem ele, o monitor não recebe nada desse PC |
 | `GUIA-FUNCIONARIO.md` | Instruções de 1 página para o funcionário |
 
 ## Ordem para colocar no ar
@@ -45,6 +46,16 @@ powershell -ExecutionPolicy Bypass -File .\instalar-atualizador.ps1
 ```
 
 Ele cria a tarefa e já roda a primeira verificação, mostrando o `atualizador.log` no fim. Use `-SemRodar` para só criar a tarefa. **Faça primeiro num PC piloto:** a instalação da versão liberada por cima de uma já existente, como sistema, deve ser conferida num PC antes de liberar para todos.
+
+## Coletor de atividade em PCs que já têm o app
+
+O monitor só registra os PCs que têm o coletor. Instalar só o app não basta. Com `$MonitorUrl` e `$MonitorSegredo` preenchidos, abra o PowerShell como administrador no PC da empresa e rode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\instalar-coletor.ps1 -Funcionario "Nome"
+```
+
+No fim ele envia um registro de teste e mostra a resposta do painel. Se o envio falhar depois, o motivo fica em `%LOCALAPPDATA%\HiperionRemoteWork\agente.log`.
 
 ## Checklist dos PCs da empresa
 - [ ] Na BIOS: **ligar automaticamente após queda de energia** (*Restore on AC Power Loss*)

@@ -51,28 +51,7 @@ for ($i = 0; $i -lt 10 -and -not $id; $i++) {
 }
 if (-not $id) { throw "Nao consegui ler o ID. Abra o $NomeApp neste PC e confira." }
 
-if ($MonitorUrl) {
-    if (-not $MonitorSegredo) { throw 'Preencha MonitorSegredo no config.ps1 (o mesmo do servidor).' }
-    Write-Host 'Instalando o agente de atividade...'
-    $pasta = "$env:ProgramData\$NomeApp\agente"
-    New-Item -ItemType Directory -Force $pasta | Out-Null
-    Copy-Item "$PSScriptRoot\agente\agente-atividade.ps1" $pasta -Force
-
-    # token so deste PC: HMAC(segredo, nome do PC), o mesmo calculo do servidor
-    $hmac = New-Object Security.Cryptography.HMACSHA256 (,[Text.Encoding]::UTF8.GetBytes($MonitorSegredo))
-    $token = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($env:COMPUTERNAME.ToLower())) | ForEach-Object { $_.ToString('x2') })
-    @{ url = $MonitorUrl.TrimEnd('/'); token = $token; pc = $env:COMPUTERNAME; funcionario = $Funcionario; app = $NomeApp } |
-        ConvertTo-Json | Set-Content "$pasta\agente.json" -Encoding UTF8
-
-    # roda na sessao de quem fizer logon (S-1-5-32-545 = grupo Usuarios, em qualquer idioma)
-    $acao = New-ScheduledTaskAction -Execute 'powershell.exe' `
-        -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$pasta\agente-atividade.ps1`""
-    $config = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `
-        -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-    Register-ScheduledTask -TaskName "$NomeApp Atividade" -Action $acao -Trigger (New-ScheduledTaskTrigger -AtLogOn) `
-        -Principal (New-ScheduledTaskPrincipal -GroupId 'S-1-5-32-545' -RunLevel Limited) -Settings $config -Force | Out-Null
-    Start-ScheduledTask -TaskName "$NomeApp Atividade"
-}
+if ($MonitorUrl) { Install-Agente $Funcionario }
 
 Install-Atualizador
 
