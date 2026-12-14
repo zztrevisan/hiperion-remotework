@@ -83,7 +83,8 @@ try {
     if ((Get-FileHash $baixado -Algorithm SHA256).Hash -ne $versao.sha256) { throw 'O arquivo baixado nao e o da versao liberada.' }
 
     Set-Estado 'instalando' $versao.nome
-    Start-Process $baixado -ArgumentList '--silent-install' -Wait
+    # sem -Wait: ele esperaria tambem o icone da bandeja, que o instalador deixa aberto
+    (Start-Process $baixado -ArgumentList '--silent-install' -PassThru).WaitForExit()
     # o instalador volta antes de terminar: espera os arquivos novos e o servico rodando
     $limite = (Get-Date).AddMinutes(5)
     while (-not ((Get-Numero) -eq $versao.numero -and (Test-Path $exe) -and
