@@ -1765,8 +1765,10 @@ copy /Y \"{tmp_path}\\{app_name} Tray.lnk\" \"%PROGRAMDATA%\\Microsoft\\Windows\
         Some(reg_value_desktop_shortcuts),
         Some(reg_value_printer),
     );
+    // Hiperion: deixa pronto o atualizador que o botao "Atualizar" do app usa
+    let registrar_atualizador = format!("powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{path}\\data\\flutter_assets\\assets\\atualizador.ps1\" -Registrar");
     let after_install = native_after_install_commands(
-        format!("{after_install}\r\n{install_remote_printer}"),
+        format!("{after_install}\r\n{install_remote_printer}\r\n{registrar_atualizador}"),
         &exe,
         true,
     )?;

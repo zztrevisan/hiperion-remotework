@@ -9,7 +9,7 @@ import 'estilo.dart';
 import 'painel_api.dart';
 import 'sessao.dart';
 
-String get _app =>
+String get nomeDoApp =>
     Platform.resolvedExecutable.split(RegExp(r'[\\/]')).last.split('.').first;
 
 String get _pasta => File(Platform.resolvedExecutable).parent.path;
@@ -21,7 +21,7 @@ bool get _instalado => _pasta
 
 bool coletorLigado() =>
     Platform.isWindows &&
-    File('${Platform.environment['ProgramData']}\\$_app\\agente\\agente.json')
+    File('${Platform.environment['ProgramData']}\\$nomeDoApp\\agente\\agente.json')
         .existsSync();
 
 bool podeLigarColetor() =>
@@ -58,7 +58,8 @@ Future<String?> _rodar(Map<String, dynamic>? dados) async {
   final r = await Process.run('powershell.exe', [
     '-NoProfile',
     '-EncodedCommand',
-    codificarComando(comandoColetor(script, argumentosColetor(dados, _app))),
+    codificarComando(
+        comandoColetor(script, argumentosColetor(dados, nomeDoApp))),
   ]);
   return switch (r.exitCode) {
     0 => null,
@@ -134,7 +135,7 @@ class _DialogoColetorState extends State<DialogoColetor> {
           'token': r['token'],
           'pc': _pc,
           'funcionario': r['funcionario'],
-          'app': _app,
+          'app': nomeDoApp,
         });
         if (erro != null) throw PainelErro(erro);
         _passo('Esperando o primeiro registro chegar ao painel…');

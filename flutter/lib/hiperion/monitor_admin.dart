@@ -880,7 +880,7 @@ class _AtualizacoesPageState
         ? Etiqueta('liberada', corEtiqueta('presencial'))
         : TextButton(
             onPressed: () => _liberar(_int(v['id']),
-                'Os PCs vão instalar ${v['nome']} na próxima conferência. Confirmar?'),
+                'Quem tem versão anterior vai ver o botão Atualizar no app (Windows) pra instalar ${v['nome']}. Os PCs com o coletor também atualizam sozinhos, ao ligar ou às 3h. Confirmar?'),
             child: const Text('Liberar para os PCs'));
     if (estreito) {
       return Container(
