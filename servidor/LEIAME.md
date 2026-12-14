@@ -113,8 +113,8 @@ Tudo isso também está **dentro do app**, sem abrir o navegador.
 
 O app nunca consulta o RustDesk. Quem decide a versão é o **Admin**, em **Atualizações**, no app ou no painel:
 
-1. Rode o workflow **Hiperion RemoteWork - Windows**. O instalador novo aparece na lista **Versões no GitHub**.
-2. Clique em **Liberar para os PCs**.
+1. Rode o workflow **Hiperion RemoteWork - Windows** ou **Hiperion RemoteWork - Linux**. O instalador novo aparece na lista **Versões no GitHub**, na seção do sistema dele.
+2. Clique em **Liberar para os PCs** (no Linux, **Liberar**). Cada sistema tem liberação própria: liberar um não mexe no outro. A seção do Linux só existe no painel, pelo navegador; o app mostra só o Windows.
 3. Quem está na h6 ou mais nova, no Windows, vê **Versão nova disponível** no app e atualiza com um clique. Os PCs com o coletor também atualizam sozinhos, ao ligar e às 3h. O arquivo só é instalado se o SHA-256 bater, e nunca com alguém conectado ao PC.
 4. A tabela **PCs** mostra o resultado de cada um: atualizado, versão anterior ou falhou.
 
@@ -129,14 +129,15 @@ O app nunca consulta o RustDesk. Quem decide a versão é o **Admin**, em **Atua
 Como funciona por dentro:
 
 - O token do GitHub fica só no painel. O PC recebe um link de download que vale poucos minutos.
-- A versão liberada fica guardada na variável `HIPERION_LIBERADA` do repositório, e não no banco, porque o banco da Vercel some quando a função reinicia.
+- A versão liberada fica guardada numa variável do repositório, e não no banco, porque o banco da Vercel some quando a função reinicia: `HIPERION_LIBERADA` para o Windows e `HIPERION_LIBERADA_LINUX` para o Linux.
+- Cada sistema tem o seu release: a tag `hiperion` com os `.exe` e a tag `hiperion-linux` com os `.deb`. O PC diz o sistema dele em `?sistema=linux`; sem isso, o painel responde a versão do Windows. Builds de teste do Linux (`hteste-...`) não aparecem na lista.
 - Saber qual versão está liberada é público. O link do arquivo exige o login de quem clicou ou o token do coletor daquele PC. Por isso o PC de casa, sem coletor, só atualiza pelo clique.
 - O atualizador antigo, do kit, usa um token próprio por PC, diferente do token do coletor.
 
 **Limites:**
 
 - **Suba o número `h` a cada build.** Compilar de novo com o mesmo número troca o arquivo, e é preciso liberar outra vez. O app só instala versão de número maior: não dá para voltar para uma anterior por aqui.
-- **Só Windows.** No Linux, instale o `.deb` novo à mão.
+- **No Linux, por enquanto, a instalação é manual.** Liberar o `.deb` só marca a versão que deve ser usada: baixe-o e instale à mão em cada PC.
 - **Sessões que partem do PC:** o atualizador só sabe quando alguém está conectado **ao** PC. No PC de casa, um acesso aberto dali para a empresa às 3h seria fechado pela atualização.
 - **Comece por um PC.** A troca de versão foi testada num Windows real, com usuário comum e sem ninguém logado. Falta confirmar num PC da empresa.
 
