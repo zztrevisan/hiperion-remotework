@@ -1,0 +1,15 @@
+Hiperion Suporte
+
+Este programa é software livre, distribuído sob a licença GNU AGPL versão 3.
+É uma versão modificada pela Hiperion do RustDesk 1.5.1
+(https://github.com/rustdesk/rustdesk).
+Copyright (c) Purslane Tech Pte. Ltd. e colaboradores.
+Modificações: copyright (c) 2026 Hiperion.
+
+O programa é fornecido sem nenhuma garantia. Quem recebeu este programa tem
+direito ao código-fonte correspondente: peça à Hiperion.
+
+O texto completo da licença vem a seguir.
+
+------------------------------------------------------------------------
+

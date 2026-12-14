@@ -13,8 +13,10 @@
       e ignora --install / --silent-install / --update.
     - Titulo visivel vira "Hiperion Suporte".
 
-  O servidor continua o mesmo do codigo base (hoje, o publico do RustDesk). Quando o servidor
-  interno entrar no ar para os funcionarios, fixe aqui o servidor publico para o suporte.
+    - As propriedades do .exe levam o nome do Suporte: e o que o Windows mostra quando pede
+      autorizacao para elevar o acesso.
+
+  O servidor continua o mesmo do codigo base (hoje, o publico). Roda no Windows e no Linux (pwsh).
 .EXAMPLE
   .\aplicar-suporte.ps1 -Repo .
 #>
@@ -29,7 +31,7 @@ $falhas = @()
 
 # Troca a primeira ocorrencia de $Padrao; registra falha se nao achar e a mudanca ainda nao estiver feita
 function Edit-Arquivo([string]$Relativo, [string]$Padrao, [string]$Novo) {
-    $caminho = Join-Path $Repo $Relativo
+    $caminho = Join-Path $Repo $Relativo.Replace('\', '/')
     $texto = [IO.File]::ReadAllText($caminho)
     $regex = [regex]$Padrao
     if (-not $regex.IsMatch($texto)) {
@@ -68,7 +70,35 @@ $tecnico = 't' + [char]0xE9 + 'cnico'
 Edit-Arquivo $inicio 'translate\("Your Desktop"\)' "'Suporte Hiperion'"
 Edit-Arquivo $inicio 'translate\("desk_tip"\)' "'Passe o ID e a senha abaixo para o $tecnico da Hiperion. Feche esta janela quando o atendimento terminar.'"
 
+# Propriedades do .exe: o pedido de autorizacao (UAC) e o Gerenciador de Tarefas mostram estes nomes.
+# O aviso de licenca, que a AGPL exige, vai no LICENCA.txt dentro do pacote.
+$copyright = 'Copyright (c) 2026 Hiperion. Software livre (AGPL-3.0): veja LICENCA.txt.'
+$rc = 'flutter\windows\runner\Runner.rc'
+Edit-Arquivo $rc '"FileDescription", "[^"]*"' '"FileDescription", "Hiperion Suporte"'
+Edit-Arquivo $rc '"ProductName", "[^"]*"' '"ProductName", "Hiperion Suporte"'
+Edit-Arquivo $rc '"InternalName", "[^"]*"' '"InternalName", "HiperionSuporte"'
+Edit-Arquivo $rc '"OriginalFilename", "[^"]*"' '"OriginalFilename", "HiperionSuporte.exe"'
+Edit-Arquivo $rc '"LegalCopyright", "[^"]*"' "`"LegalCopyright`", `"$copyright`""
+foreach ($cargo in 'Cargo.toml', 'libs\portable\Cargo.toml') {
+    Edit-Arquivo $cargo 'LegalCopyright = "[^"]*"' "LegalCopyright = `"$copyright`""
+    Edit-Arquivo $cargo 'ProductName = "[^"]*"' 'ProductName = "Hiperion Suporte"'
+    Edit-Arquivo $cargo 'FileDescription = "[^"]*"' 'FileDescription = "Hiperion Suporte"'
+    Edit-Arquivo $cargo 'OriginalFilename = "[^"]*"' 'OriginalFilename = "HiperionSuporte.exe"'
+}
+# quadro em que o tecnico desenha por cima da tela do cliente
+Edit-Arquivo 'src\whiteboard\windows.rs' '"RustDesk whiteboard"' '"Hiperion Suporte"'
+Edit-Arquivo 'src\whiteboard\linux.rs' '"RustDesk whiteboard"' '"Hiperion Suporte"'
+# telinha que aparece enquanto o .exe abre
+Copy-Item "$PSScriptRoot/arte/abrindo.png" (Join-Path $Repo 'libs/portable/src/res/label.png') -Force
+
 # Icone do suporte (aguia com fone), em todos os tamanhos que o app e o empacotador usam
+$icone = (Resolve-Path "$PSScriptRoot/arte/icone-suporte.png").Path
+if ($IsLinux) {
+    # o System.Drawing so existe no Windows
+    foreach ($ico in 'res/icon.ico', 'res/tray-icon.ico') { & convert $icone -define icon:auto-resize=256,64,48,32,16 (Join-Path $Repo $ico) }
+    $pngs = @{ 'res/icon.png' = 512; 'res/32x32.png' = 32; 'res/64x64.png' = 64; 'res/128x128.png' = 128; 'res/128x128@2x.png' = 256; 'flutter/assets/icon.png' = 256 }
+    foreach ($p in $pngs.Keys) { & convert $icone -resize "$($pngs[$p])x$($pngs[$p])" (Join-Path $Repo $p) }
+} else {
 Add-Type -AssemblyName System.Drawing
 function Save-Png([Drawing.Image]$Origem, [int]$Tamanho, [string]$Destino) {
     $bmp = New-Object Drawing.Bitmap $Tamanho, $Tamanho
@@ -103,7 +133,7 @@ function Save-Ico([Drawing.Image]$Origem, [string]$Destino) {
     foreach ($p in $pngs) { $w.Write($p) }
     $w.Close()
 }
-$img = [Drawing.Image]::FromFile((Resolve-Path "$PSScriptRoot\arte\icone-suporte.png").Path)
+$img = [Drawing.Image]::FromFile($icone)
 try {
     Save-Ico $img (Join-Path $Repo 'res\icon.ico')
     Save-Ico $img (Join-Path $Repo 'res\tray-icon.ico')
@@ -116,6 +146,7 @@ try {
     Save-Png $img 256 (Join-Path $Repo 'flutter\assets\icon.png')
 } finally {
     $img.Dispose()
+}
 }
 
 if ($falhas) {

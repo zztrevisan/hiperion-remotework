@@ -1,0 +1,20 @@
+name: Hiperion Suporte - Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao_hiperion:
+        description: "Numero da build Hiperion (vira -h<n> no nome do arquivo)"
+        type: string
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    uses: ./.github/workflows/hiperion-linux.yml
+    secrets: inherit
+    with:
+      variant: "suporte"
+      versao_hiperion: ${{ inputs.versao_hiperion }}
