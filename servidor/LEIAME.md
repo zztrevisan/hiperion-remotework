@@ -114,7 +114,7 @@ Tudo isso também está **dentro do app**, sem abrir o navegador.
 O app nunca consulta o RustDesk. Quem decide a versão é o **Admin**, em **Atualizações**, no app ou no painel:
 
 1. Rode o workflow **Hiperion RemoteWork - Windows** ou **Hiperion RemoteWork - Linux**. O instalador novo aparece na lista **Versões no GitHub**, na seção do sistema dele.
-2. Clique em **Liberar para os PCs** (no Linux, **Liberar**). Cada sistema tem liberação própria: liberar um não mexe no outro. A seção do Linux só existe no painel, pelo navegador; o app mostra só o Windows.
+2. Clique em **Liberar para os PCs** (no Linux, **Liberar**). Cada sistema tem liberação própria: liberar um não mexe no outro. No app, a seção do Linux aparece a partir da h7; antes disso, use o painel pelo navegador.
 3. Quem está na h6 ou mais nova, no Windows, vê **Versão nova disponível** no app e atualiza com um clique. Os PCs com o coletor também atualizam sozinhos, ao ligar e às 3h. O arquivo só é instalado se o SHA-256 bater, e nunca com alguém conectado ao PC.
 4. A tabela **PCs** mostra o resultado de cada um: atualizado, versão anterior ou falhou.
 

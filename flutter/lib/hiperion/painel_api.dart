@@ -204,7 +204,8 @@ class PainelApi {
   static Future<Map<String, dynamic>> atualizacao() async =>
       _mapa(await _pedir('GET', '/api/admin/atualizacao'));
 
-  static Future<void> liberar(int? id) async {
-    await _pedir('POST', '/api/admin/atualizacao/liberar', {'id': id});
+  static Future<void> liberar(String sistema, int? id) async {
+    await _pedir('POST', '/api/admin/atualizacao/liberar',
+        {'sistema': sistema, 'id': id});
   }
 }
