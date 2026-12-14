@@ -88,6 +88,11 @@ foreach ($cargo in 'Cargo.toml', 'libs\portable\Cargo.toml') {
 # quadro em que o tecnico desenha por cima da tela do cliente
 Edit-Arquivo 'src\whiteboard\windows.rs' '"RustDesk whiteboard"' '"Hiperion Suporte"'
 Edit-Arquivo 'src\whiteboard\linux.rs' '"RustDesk whiteboard"' '"Hiperion Suporte"'
+# Sem modo de privacidade: o programa do tecnico guarda essa opcao ligada e a religa sozinho, e a tela
+# do cliente ficava coberta ("Privacy Mode / Ctrl + P"). Sem nenhuma implementacao, o pedido e recusado.
+$privacidade = 'src\privacy_mode.rs'
+Edit-Arquivo $privacidade 'pub static ref DEFAULT_PRIVACY_MODE_IMPL: String = \{' 'pub static ref DEFAULT_PRIVACY_MODE_IMPL: String = if true { String::new() } else {'
+Edit-Arquivo $privacidade "pub fn get_supported_privacy_mode_impl\(\) -> Vec<\(&'static str, &'static str\)> \{" "pub fn get_supported_privacy_mode_impl() -> Vec<(&'static str, &'static str)> {`n    if true {`n        return Vec::new();`n    }"
 # telinha que aparece enquanto o .exe abre
 Copy-Item "$PSScriptRoot/arte/abrindo.png" (Join-Path $Repo 'libs/portable/src/res/label.png') -Force
 
