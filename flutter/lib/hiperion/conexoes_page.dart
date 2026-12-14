@@ -11,7 +11,7 @@ import 'estilo.dart';
 
 enum _Lista { recentes, favoritos, rede }
 
-/// Tela de conexoes da Hiperion: campo do ID com as acoes a vista e a lista de PCs em linhas.
+/// Tela de conexoes da Hiperion: campo do ID e os PCs em cartoes, os online primeiro.
 class HiperionConexoesPage extends StatefulWidget {
   const HiperionConexoesPage({Key? key}) : super(key: key);
 
@@ -23,8 +23,7 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
   final _id = TextEditingController();
   final _busca = TextEditingController();
   var _lista = _Lista.recentes;
-  var _grade = false;
-  var _buscando = false;
+  var _grade = true;
   Set<String> _favoritos = {};
   Timer? _timer;
 
@@ -108,14 +107,16 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     await _carregar();
   }
 
+  /// A pessoa em destaque; sem ela, o nome do PC ou o ID.
   static String _nome(Peer p) {
-    if (p.alias.isNotEmpty) return p.alias;
-    if (p.username.isNotEmpty && p.hostname.isNotEmpty) {
-      return '${p.username}@${p.hostname}';
+    for (final n in [p.alias, p.username, p.hostname]) {
+      if (n.trim().isNotEmpty) return n.trim();
     }
-    if (p.hostname.isNotEmpty) return p.hostname;
     return p.id;
   }
+
+  static String _pc(Peer p) =>
+      p.hostname.isEmpty || p.hostname == _nome(p) ? '' : p.hostname;
 
   @override
   Widget build(BuildContext context) {
@@ -123,32 +124,27 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('Conectar a um PC',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
-                const SizedBox(height: 10),
-                _campoId(),
-                const SizedBox(height: 8),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  _acao(Icons.folder_outlined, 'Arquivos',
-                      () => _conectar(_idDigitado, arquivos: true)),
-                  _acao(Icons.videocam_outlined, 'Câmera',
-                      () => _conectar(_idDigitado, camera: true)),
-                  _acao(Icons.terminal, 'Terminal',
-                      () => _conectar(_idDigitado, terminal: true)),
-                  _acao(Icons.swap_horiz, 'Túnel TCP',
-                      () => _conectar(_idDigitado, tunel: true)),
-                ]),
-                const SizedBox(height: 18),
-                _barraLista(),
-                const SizedBox(height: 6),
-                Expanded(child: _pcs()),
-              ],
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: kLarguraMaxima),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('Conectar a um PC',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 12),
+                    _campoId(),
+                    const SizedBox(height: 24),
+                    _barraLista(),
+                    const SizedBox(height: 4),
+                    Expanded(child: _pcs()),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -158,128 +154,155 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     );
   }
 
+  InputDecoration _decoracao(String dica, IconData icone, {Widget? fim}) {
+    OutlineInputBorder borda(Color cor) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: cor));
+    return InputDecoration(
+      hintText: dica,
+      isDense: true,
+      filled: true,
+      fillColor: corCaixa(context),
+      hoverColor: Colors.transparent,
+      prefixIcon: Icon(icone, size: 20, color: corSuave(context)),
+      suffixIcon: fim,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: borda(corLinha(context)),
+      enabledBorder: borda(corLinha(context)),
+      focusedBorder: borda(corMarca(context)),
+    );
+  }
+
   Widget _campoId() {
     return Row(children: [
       Expanded(
         child: TextField(
           controller: _id,
-          style: const TextStyle(fontSize: 18),
+          style: const TextStyle(fontSize: 17),
           onSubmitted: (_) => _conectar(_idDigitado),
-          decoration: InputDecoration(
-            hintText: 'ID do PC remoto',
-            isDense: true,
-            filled: true,
-            fillColor: corCaixa(context),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: corLinha(context))),
-          ),
+          decoration:
+              _decoracao('Digite o ID do PC', Icons.desktop_windows_outlined),
         ),
       ),
-      const SizedBox(width: 8),
+      const SizedBox(width: 10),
       SizedBox(
-        height: 46,
+        height: 40,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
               backgroundColor: kCorMarca,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8))),
+                  borderRadius: BorderRadius.circular(10))),
           onPressed: () => _conectar(_idDigitado),
           child: const Text('Conectar',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
         ),
       ),
+      const SizedBox(width: 2),
+      PopupMenuButton<String>(
+        tooltip: 'Outras formas de conectar',
+        icon: Icon(Icons.more_vert, size: 20, color: corSuave(context)),
+        onSelected: (v) => _abrir(_idDigitado, v),
+        itemBuilder: (_) => _formas(),
+      ),
     ]);
   }
 
-  Widget _acao(IconData icone, String texto, VoidCallback aoTocar) {
-    return Material(
-      color: corCaixa(context),
-      borderRadius: BorderRadius.circular(6),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: aoTocar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icone, size: 16),
-            const SizedBox(width: 6),
-            Text(texto, style: const TextStyle(fontSize: 13)),
-          ]),
-        ),
-      ),
-    );
-  }
+  void _abrir(String id, String forma) => _conectar(id,
+      arquivos: forma == 'arquivos',
+      camera: forma == 'camera',
+      terminal: forma == 'terminal',
+      tunel: forma == 'tunel');
+
+  PopupMenuItem<String> _opcao(String valor, IconData icone, String texto) =>
+      PopupMenuItem(
+        value: valor,
+        child: Row(children: [
+          Icon(icone, size: 18, color: corSuave(context)),
+          const SizedBox(width: 12),
+          Text(texto),
+        ]),
+      );
+
+  List<PopupMenuEntry<String>> _formas() => [
+        _opcao('arquivos', Icons.folder_outlined, 'Transferir arquivos'),
+        _opcao('camera', Icons.videocam_outlined, 'Ver a câmera'),
+        _opcao('terminal', Icons.terminal_outlined, 'Abrir o terminal'),
+        _opcao('tunel', Icons.swap_horiz_outlined, 'Túnel TCP'),
+      ];
 
   Widget _barraLista() {
-    Widget pilula(_Lista l, String texto) {
+    Widget aba(_Lista l, IconData icone, String texto) {
       final sel = _lista == l;
-      return Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: ChoiceChip(
-          label: Text(texto),
-          selected: sel,
-          showCheckmark: false,
-          onSelected: (_) => _trocarLista(l),
+      final cor = sel ? corMarca(context) : corSuave(context);
+      return InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _trocarLista(l),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+              color: sel ? cor.withOpacity(0.14) : null,
+              borderRadius: BorderRadius.circular(8)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icone, size: 18, color: cor),
+            const SizedBox(width: 6),
+            Text(texto,
+                style: TextStyle(
+                    fontSize: 14,
+                    color: cor,
+                    fontWeight: sel ? FontWeight.w600 : FontWeight.w400)),
+          ]),
         ),
       );
     }
 
-    final pilulas = SingleChildScrollView(
+    Widget modo(bool grade, IconData icone, String dica) => IconButton(
+        tooltip: dica,
+        icon: Icon(icone,
+            size: 20,
+            color: _grade == grade ? corMarca(context) : corSuave(context)),
+        onPressed: () => setState(() => _grade = grade));
+
+    final abas = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
-        pilula(_Lista.recentes, 'Recentes'),
-        pilula(_Lista.favoritos, 'Favoritos'),
-        pilula(_Lista.rede, 'Na rede'),
+        aba(_Lista.recentes, Icons.history, 'Recentes'),
+        const SizedBox(width: 4),
+        aba(_Lista.favoritos, Icons.star_outline, 'Favoritos'),
+        const SizedBox(width: 4),
+        aba(_Lista.rede, Icons.lan_outlined, 'Na rede'),
       ]),
     );
-    return Row(children: [
-      if (_buscando)
-        Flexible(flex: 2, child: pilulas)
-      else
-        Expanded(child: pilulas),
-      if (_buscando)
-        Flexible(
-            flex: 3,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 260),
-              child: TextField(
-                controller: _busca,
-                autofocus: true,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Buscar por nome ou ID',
-                  isDense: true,
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.close, size: 16),
-                    onPressed: () => setState(() {
-                      _busca.clear();
-                      _buscando = false;
-                    }),
-                  ),
-                ),
-              ),
-            ))
-      else
-        IconButton(
-            tooltip: 'Buscar',
-            icon: const Icon(Icons.search, size: 20),
-            onPressed: () => setState(() => _buscando = true)),
-      IconButton(
-          tooltip: 'Lista',
-          icon:
-              Icon(Icons.view_list, size: 20, color: _grade ? null : kCorMarca),
-          onPressed: () => setState(() => _grade = false)),
-      IconButton(
-          tooltip: 'Cartões',
-          icon:
-              Icon(Icons.grid_view, size: 20, color: _grade ? kCorMarca : null),
-          onPressed: () => setState(() => _grade = true)),
-    ]);
+    final busca = TextField(
+      controller: _busca,
+      onChanged: (_) => setState(() {}),
+      style: const TextStyle(fontSize: 14),
+      decoration: _decoracao('Buscar pessoa, PC ou ID', Icons.search,
+          fim: _busca.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpar',
+                  icon: Icon(Icons.close, size: 16, color: corSuave(context)),
+                  onPressed: () => setState(_busca.clear))),
+    );
+    final modos = [
+      modo(true, Icons.grid_view_outlined, 'Cartões'),
+      modo(false, Icons.view_list_outlined, 'Lista'),
+    ];
+    return responsivo((estreito) => estreito
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [Expanded(child: abas), ...modos]),
+            const SizedBox(height: 8),
+            busca,
+          ])
+        : Row(children: [
+            Expanded(child: abas),
+            SizedBox(width: 260, child: busca),
+            const SizedBox(width: 6),
+            ...modos,
+          ]));
   }
 
   Widget _pcs() {
@@ -290,97 +313,174 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
         final pcs = _modelo.peers
             .where((p) =>
                 filtro.isEmpty ||
-                p.id.contains(filtro) ||
-                _nome(p).toLowerCase().replaceAll(' ', '').contains(filtro))
+                [p.id, p.alias, p.username, p.hostname].any((t) =>
+                    t.toLowerCase().replaceAll(' ', '').contains(filtro)))
             .toList();
         if (pcs.isEmpty) {
-          return Vazio(switch (_lista) {
-            _Lista.recentes => filtro.isEmpty
-                ? 'Os PCs que você acessar aparecem aqui.'
-                : 'Nenhum PC encontrado.',
-            _Lista.favoritos =>
-              'Marque um PC com a estrela pra ele aparecer aqui.',
-            _Lista.rede => 'Nenhum PC encontrado na rede local.',
-          });
+          return Vazio(filtro.isNotEmpty
+              ? 'Nenhum PC encontrado.'
+              : switch (_lista) {
+                  _Lista.recentes => 'Os PCs que você acessar aparecem aqui.',
+                  _Lista.favoritos =>
+                    'Marque um PC com a estrela pra ele aparecer aqui.',
+                  _Lista.rede => 'Nenhum PC encontrado na rede local.',
+                });
         }
+        final online = pcs.where((p) => p.online).toList();
+        final offline = pcs.where((p) => !p.online).toList();
         return LayoutBuilder(builder: (context, c) {
-          if (_grade) {
-            final colunas = (c.maxWidth / 210).floor().clamp(1, 8);
-            final largura = (c.maxWidth - 10 * (colunas - 1)) / colunas;
-            return SingleChildScrollView(
-              child: Wrap(spacing: 10, runSpacing: 10, children: [
-                for (final p in pcs) _cartao(p, largura),
-              ]),
-            );
-          }
+          const vao = 12.0;
+          final colunas = (c.maxWidth / 250).floor().clamp(1, 6);
+          final largura = (c.maxWidth - vao * (colunas - 1)) / colunas;
           final estreito = c.maxWidth < 560;
-          return ListView.separated(
-            itemCount: pcs.length,
-            separatorBuilder: (_, __) =>
-                Divider(height: 1, color: corLinha(context)),
-            itemBuilder: (_, i) => _linha(pcs[i], estreito),
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 20),
+            children: [
+              for (final (titulo, grupo) in [
+                ('Online agora', online),
+                ('Offline', offline)
+              ])
+                if (grupo.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 10),
+                    child: Text('$titulo · ${grupo.length}',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: corSuave(context))),
+                  ),
+                  if (_grade)
+                    Wrap(spacing: vao, runSpacing: vao, children: [
+                      for (final p in grupo) _cartao(p, largura),
+                    ])
+                  else
+                    for (final p in grupo) _linha(p, estreito),
+                ],
+            ],
           );
         });
       },
     );
   }
 
-  Widget _status(Peer p) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Ponto(p.online ? corStatus(context, 'presencial') : Colors.grey),
-        const SizedBox(width: 4),
-        Text(p.online ? 'online' : 'offline',
-            style: TextStyle(fontSize: 12, color: corSuave(context))),
-      ]);
+  Widget _avatar(Peer p) {
+    final iniciais = _nome(p)
+        .split(RegExp(r'[\s._-]+'))
+        .where((t) => t.isNotEmpty)
+        .take(2)
+        .map((t) => t.characters.first.toUpperCase())
+        .join();
+    final cor = p.online ? corMarca(context) : corSuave(context);
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: cor.withOpacity(0.15),
+          child: Text(iniciais,
+              style: TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w600, color: cor)),
+        ),
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                shape: BoxShape.circle),
+            child: Tooltip(
+              message: p.online ? 'Online' : 'Offline',
+              child: Ponto(
+                  p.online ? corStatus(context, 'presencial') : Colors.grey,
+                  tamanho: 10),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _textos(Peer p, {bool comId = false}) {
+    final suave = TextStyle(fontSize: 12, color: corSuave(context));
+    final detalhe = [
+      if (_pc(p).isNotEmpty) _pc(p),
+      if (comId && p.id != _nome(p)) p.id,
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(_nome(p),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: p.online ? corTexto(context) : corSuave(context))),
+        const SizedBox(height: 2),
+        Row(children: [
+          if (p.platform.isNotEmpty) ...[
+            iconeSistema(p.platform, cor: corSuave(context), size: 12),
+            const SizedBox(width: 5),
+          ],
+          Expanded(
+            child: Text(detalhe,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: suave),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  // o status pode estar atrasado, entao offline tambem deixa tentar
+  Widget _botaoConectar(Peer p) {
+    final forma =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+    return p.online
+        ? ElevatedButton(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: kCorMarca,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: forma),
+            onPressed: () => _conectar(p.id),
+            child: const Text('Conectar'))
+        : OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: corSuave(context),
+                side: BorderSide(color: corLinha(context)),
+                shape: forma),
+            onPressed: () => _conectar(p.id),
+            child: const Text('Conectar'));
+  }
+
+  Widget _estrela(Peer p) {
+    final fav = _favoritos.contains(p.id);
+    return IconButton(
+        tooltip: fav ? 'Tirar dos favoritos' : 'Favoritar',
+        visualDensity: VisualDensity.compact,
+        icon: Icon(fav ? Icons.star : Icons.star_outline,
+            size: 20, color: fav ? corMarca(context) : corSuave(context)),
+        onPressed: () => _favoritar(p.id));
+  }
 
   Widget _linha(Peer p, bool estreito) {
-    final fav = _favoritos.contains(p.id);
     return InkWell(
       onDoubleTap: () => _conectar(p.id),
       onTap: () => _id.text = p.id,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: corLinha(context)))),
         child: Row(children: [
-          SizedBox(width: 28, child: getPlatformImage(p.platform, size: 22)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_nome(p),
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14)),
-                Wrap(spacing: 8, children: [
-                  if (estreito)
-                    Text(p.id,
-                        style:
-                            TextStyle(fontSize: 12, color: corSuave(context))),
-                  if (p.hostname.isNotEmpty && p.alias.isNotEmpty)
-                    Text(p.hostname,
-                        style:
-                            TextStyle(fontSize: 12, color: corSuave(context))),
-                  _status(p),
-                ]),
-              ],
-            ),
-          ),
-          if (!estreito)
-            SizedBox(
-                width: 130,
-                child: Text(p.id, style: const TextStyle(fontSize: 14))),
-          IconButton(
-              tooltip: 'Conectar',
-              icon: const Icon(Icons.play_arrow, size: 20),
-              onPressed: () => _conectar(p.id)),
-          if (!estreito)
-            IconButton(
-                tooltip: 'Arquivos',
-                icon: const Icon(Icons.folder_outlined, size: 20),
-                onPressed: () => _conectar(p.id, arquivos: true)),
-          IconButton(
-              tooltip: fav ? 'Tirar dos favoritos' : 'Favoritar',
-              icon: Icon(fav ? Icons.star : Icons.star_border,
-                  size: 20, color: fav ? Colors.amber : null),
-              onPressed: () => _favoritar(p.id)),
+          _avatar(p),
+          const SizedBox(width: 12),
+          Expanded(child: _textos(p, comId: true)),
+          const SizedBox(width: 8),
+          if (!estreito) _estrela(p),
+          _botaoConectar(p),
           _menu(p),
         ]),
       ),
@@ -388,37 +488,40 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
   }
 
   Widget _cartao(Peer p, double largura) {
-    final fav = _favoritos.contains(p.id);
     return SizedBox(
       width: largura,
       child: Material(
         color: corCaixa(context),
-        borderRadius: BorderRadius.circular(10),
+        shape: RoundedRectangleBorder(
+            side: BorderSide(color: corLinha(context)),
+            borderRadius: BorderRadius.circular(12)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           onDoubleTap: () => _conectar(p.id),
           onTap: () => _id.text = p.id,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(14, 14, 8, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  getPlatformImage(p.platform, size: 26),
-                  const Spacer(),
-                  if (fav)
-                    const Icon(Icons.star, size: 16, color: Colors.amber),
+                  _avatar(p),
+                  const SizedBox(width: 10),
+                  Expanded(child: _textos(p)),
+                  _estrela(p),
+                ]),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: Text('ID ${p.id}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            TextStyle(fontSize: 12, color: corSuave(context))),
+                  ),
+                  _botaoConectar(p),
                   _menu(p),
                 ]),
-                const SizedBox(height: 6),
-                Text(_nome(p),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14)),
-                Text(p.id,
-                    style: TextStyle(fontSize: 13, color: corSuave(context))),
-                const SizedBox(height: 4),
-                _status(p),
               ],
             ),
           ),
@@ -431,19 +534,9 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
     final fav = _favoritos.contains(p.id);
     return PopupMenuButton<String>(
       tooltip: 'Mais',
-      icon: const Icon(Icons.more_vert, size: 18),
+      icon: Icon(Icons.more_vert, size: 18, color: corSuave(context)),
       onSelected: (v) {
         switch (v) {
-          case 'conectar':
-            _conectar(p.id);
-          case 'arquivos':
-            _conectar(p.id, arquivos: true);
-          case 'camera':
-            _conectar(p.id, camera: true);
-          case 'terminal':
-            _conectar(p.id, terminal: true);
-          case 'tunel':
-            _conectar(p.id, tunel: true);
           case 'copiar':
             Clipboard.setData(ClipboardData(text: p.id));
             showToast('ID copiado.');
@@ -451,21 +544,18 @@ class _HiperionConexoesPageState extends State<HiperionConexoesPage> {
             _favoritar(p.id);
           case 'remover':
             _remover(p);
+          default:
+            _abrir(p.id, v);
         }
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(value: 'conectar', child: Text('Conectar')),
-        const PopupMenuItem(value: 'arquivos', child: Text('Arquivos')),
-        const PopupMenuItem(value: 'camera', child: Text('Câmera')),
-        const PopupMenuItem(value: 'terminal', child: Text('Terminal')),
-        const PopupMenuItem(value: 'tunel', child: Text('Túnel TCP')),
+        ..._formas(),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'copiar', child: Text('Copiar ID')),
-        PopupMenuItem(
-            value: 'favorito',
-            child: Text(fav ? 'Tirar dos favoritos' : 'Favoritar')),
+        _opcao('copiar', Icons.copy_outlined, 'Copiar ID'),
+        _opcao('favorito', fav ? Icons.star : Icons.star_outline,
+            fav ? 'Tirar dos favoritos' : 'Favoritar'),
         if (_lista == _Lista.recentes)
-          const PopupMenuItem(value: 'remover', child: Text('Tirar da lista')),
+          _opcao('remover', Icons.playlist_remove, 'Tirar da lista'),
       ],
     );
   }

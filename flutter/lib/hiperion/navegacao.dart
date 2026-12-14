@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:get/get.dart';
 
 import 'config.dart';
@@ -74,26 +75,31 @@ class _HiperionMenuLateralState extends State<HiperionMenuLateral> {
               selecionado: atual == s,
               contador: contador,
               aoTocar: () => HiperionNav.secao.value = s);
+      Widget grupo(String texto) => Padding(
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
+            child: Text(texto,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: corSuave(context))),
+          );
       return Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        padding: const EdgeInsets.fromLTRB(10, 16, 10, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             item(SecaoHiperion.conexoes, Icons.cast_connected, 'Conexões'),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
-              child: Text('Monitor',
-                  style: TextStyle(fontSize: 12, color: corSuave(context))),
-            ),
             if (!u.admin || u.pc != null)
               item(SecaoHiperion.meuDia, Icons.today_outlined, 'Meu dia'),
             if (u.admin) ...[
+              grupo('Equipe'),
               item(SecaoHiperion.hoje, Icons.dashboard_outlined, 'Hoje'),
               item(SecaoHiperion.justificativas, Icons.fact_check_outlined,
                   'Justificativas',
                   contador: HiperionNav.pendentes.value),
               item(SecaoHiperion.relatorio, Icons.calendar_month_outlined,
                   'Relatório'),
+              grupo('Gestão'),
               item(SecaoHiperion.usuarios, Icons.group_outlined, 'Usuários'),
               if (u.acessoTotal)
                 item(SecaoHiperion.atualizacoes, Icons.system_update_alt,
@@ -122,25 +128,33 @@ class _ItemMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cor = selecionado
-        ? Colors.white
+        ? corMarca(context)
         : Theme.of(context).textTheme.bodyMedium?.color;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selecionado ? kCorMarca : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
+        color: selecionado
+            ? corMarca(context).withOpacity(0.14)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           onTap: aoTocar,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             child: Row(children: [
-              Icon(icone, size: 18, color: cor),
+              Icon(icone,
+                  size: 18, color: selecionado ? cor : corSuave(context)),
               const SizedBox(width: 10),
               Expanded(
                   child: Text(texto,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: cor, fontSize: 14))),
+                      style: TextStyle(
+                          color: cor,
+                          fontSize: 14,
+                          fontWeight: selecionado
+                              ? FontWeight.w600
+                              : FontWeight.w400))),
               if (contador > 0)
                 Container(
                   padding:
@@ -182,16 +196,16 @@ class _HiperionRodapeState extends State<HiperionRodape> {
           .map((p) => p[0].toUpperCase())
           .join();
       return Container(
-        margin: const EdgeInsets.fromLTRB(10, 12, 10, 8),
-        padding: const EdgeInsets.only(top: 8),
-        decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: corLinha(context)))),
+        margin: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(children: [
           CircleAvatar(
-            radius: 13,
-            backgroundColor: kCorMarca,
+            radius: 16,
+            backgroundColor: corMarca(context).withOpacity(0.15),
             child: Text(iniciais,
-                style: const TextStyle(color: Colors.white, fontSize: 11)),
+                style: TextStyle(
+                    color: corMarca(context),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -200,7 +214,10 @@ class _HiperionRodapeState extends State<HiperionRodape> {
               children: [
                 Text(partes.first,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13)),
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: corTexto(context))),
                 Text(
                     redePublicaEmUso()
                         ? 'Rede pública'
@@ -209,14 +226,21 @@ class _HiperionRodapeState extends State<HiperionRodape> {
                     style: TextStyle(
                         fontSize: 11,
                         color: redePublicaEmUso()
-                            ? corEtiqueta('ausente')
+                            ? corStatus(context, 'ausente')
                             : corSuave(context))),
               ],
             ),
           ),
+          IconButton(
+            tooltip: 'Configurações',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.settings_outlined,
+                size: 18, color: corSuave(context)),
+            onPressed: DesktopTabPage.onAddSetting,
+          ),
           PopupMenuButton<String>(
             tooltip: 'Conta',
-            icon: const Icon(Icons.more_vert, size: 18),
+            icon: Icon(Icons.more_vert, size: 18, color: corSuave(context)),
             onSelected: (v) async {
               if (v == 'rede') {
                 await trocarRede(context);

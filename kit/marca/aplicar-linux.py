@@ -3,6 +3,7 @@
 # (systemctl enable hiperionremotework, grep 'hiperionremotework --server'...), entao o pacote
 # precisa usar esse nome tambem. Nada disso fica no repositorio: a CI descarta no fim.
 # Uso: python3 aplicar-linux.py <pasta do repositorio>
+import base64
 import re
 import sys
 from pathlib import Path
@@ -40,6 +41,13 @@ trocar('flutter/linux/my_application.cc', 'gtk_icon_theme_load_icon(theme, "rust
        f'gtk_icon_theme_load_icon(theme, "{NOME}"')
 trocar('flutter/linux/my_application.cc', '_set_title(header_bar, "rustdesk")', f'_set_title(header_bar, "{TITULO}")')
 trocar('flutter/linux/my_application.cc', '_set_title(window, "rustdesk")', f'_set_title(window, "{TITULO}")')
+
+# o GNOME prefere o icone .svg ao .png, e o scalable.svg do repositorio e o do RustDesk
+icone = base64.b64encode((Path(__file__).parent / 'arte/icone.png').read_bytes()).decode('ascii')
+(repo / 'res/scalable.svg').write_text(
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+    'width="512" height="512" viewBox="0 0 512 512">'
+    f'<image width="512" height="512" xlink:href="data:image/png;base64,{icone}"/></svg>\n', encoding='utf-8')
 
 # servico systemd, atalhos e scripts do pacote: o nome em minusculas vira o do app
 for arquivo in ['res/rustdesk.service', 'res/rustdesk.desktop', 'res/rustdesk-link.desktop',
