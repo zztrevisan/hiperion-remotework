@@ -765,9 +765,9 @@ class _AtualizacoesPageState
   @override
   Future<Map<String, dynamic>> buscar() => PainelApi.atualizacao();
 
-  Future<void> _liberar(int? id, String texto) async {
+  Future<void> _liberar(String sistema, int? id, String texto) async {
     if (await confirmar(context, 'Atualização dos PCs', texto)) {
-      await executar(() => PainelApi.liberar(id),
+      await executar(() => PainelApi.liberar(sistema, id),
           sucesso: id == null ? 'Liberação tirada.' : 'Versão liberada.');
     }
   }
@@ -785,10 +785,17 @@ class _AtualizacoesPageState
       subtitulo: 'do RemoteWork nos PCs',
       acoes: [botaoAtualizar()],
       corpo: conteudo((d) {
-        final lib = d['liberada'] is Map
-            ? Map<String, dynamic>.from(d['liberada'])
-            : null;
-        final disponiveis = List<dynamic>.from(d['disponiveis'] ?? []);
+        // painel antigo: so o Windows, com os campos fora da lista
+        final sistemas = [
+          for (final s in d['sistemas'] ??
+              [
+                {...d, 'sistema': 'windows'}
+              ])
+            Map<String, dynamic>.from(s)
+        ];
+        final liberadas = [for (final s in sistemas) _liberada(s)?['sha256']]
+            .whereType<String>()
+            .toSet();
         final pcs = List<dynamic>.from(d['pcs'] ?? []);
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -802,55 +809,7 @@ class _AtualizacoesPageState
                 child: const Text(
                     'Atualização desligada: o painel não tem o token do GitHub configurado.'),
               ),
-            _titulo('Versão liberada para os PCs'),
-            if (lib == null)
-              Text(
-                  'Nenhuma. Os PCs não instalam nada até você liberar uma versão.',
-                  style: TextStyle(color: corSuave(context)))
-            else
-              Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('${lib['nome']}',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w500)),
-                        Text(
-                            'Liberada em ${dataHora(lib['liberadaEm'])} por ${lib['liberadaPor']}',
-                            style: TextStyle(
-                                fontSize: 12, color: corSuave(context))),
-                      ],
-                    ),
-                    OutlinedButton(
-                      onPressed: () => _liberar(null,
-                          'Os PCs param de receber esta versão. Quem já instalou continua com ela. Confirmar?'),
-                      child: const Text('Tirar liberação'),
-                    ),
-                  ]),
-            _titulo('Versões no GitHub'),
-            if (disponiveis.isEmpty)
-              Text('Nenhum instalador do RemoteWork no release.',
-                  style: TextStyle(color: corSuave(context)))
-            else
-              responsivo((estreito) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (!estreito)
-                          _cabecalhoTabela(context, [
-                            ('Arquivo', 5),
-                            ('Compilado em', 3),
-                            ('Tamanho', 2),
-                            ('', 3)
-                          ]),
-                        for (var i = 0; i < disponiveis.length; i++)
-                          _versao(disponiveis[i], i == 0, lib, estreito),
-                      ])),
+            for (final sis in sistemas) ..._sistema(sis),
             _titulo('PCs'),
             if (pcs.isEmpty)
               Text('Nenhum PC conferiu ainda.',
@@ -865,7 +824,7 @@ class _AtualizacoesPageState
                             ('Situação', 5),
                             ('Última conferência', 3)
                           ]),
-                        for (final p in pcs) _pc(p, lib, estreito),
+                        for (final p in pcs) _pc(p, liberadas, estreito),
                       ])),
           ],
         );
@@ -873,15 +832,93 @@ class _AtualizacoesPageState
     );
   }
 
-  Widget _versao(
-      dynamic v, bool maisNova, Map<String, dynamic>? lib, bool estreito) {
+  Map<String, dynamic>? _liberada(Map<String, dynamic> sis) =>
+      sis['liberada'] is Map
+          ? Map<String, dynamic>.from(sis['liberada'])
+          : null;
+
+  List<Widget> _sistema(Map<String, dynamic> sis) {
+    final lib = _liberada(sis);
+    final disponiveis = List<dynamic>.from(sis['disponiveis'] ?? []);
+    final linux = sis['sistema'] == 'linux';
+    return [
+      _titulo(linux ? 'PCs com Linux' : 'PCs com Windows'),
+      if (lib == null)
+        Text(
+            linux
+                ? 'Nenhuma versão liberada.'
+                : 'Nenhuma versão liberada. Os PCs não instalam nada até você liberar uma.',
+            style: TextStyle(color: corSuave(context)))
+      else
+        Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${lib['nome']}',
+                      style: const TextStyle(fontWeight: FontWeight.w500)),
+                  Text(
+                      'Liberada em ${dataHora(lib['liberadaEm'])} por ${lib['liberadaPor']}',
+                      style: TextStyle(fontSize: 12, color: corSuave(context))),
+                ],
+              ),
+              OutlinedButton(
+                onPressed: () => _liberar(
+                    '${sis['sistema']}',
+                    null,
+                    linux
+                        ? 'Tirar a liberação desta versão no Linux? Quem já instalou continua com ela.'
+                        : 'Os PCs param de receber esta versão. Quem já instalou continua com ela. Confirmar?'),
+                child: const Text('Tirar liberação'),
+              ),
+            ]),
+      if (linux)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+              'No Linux a instalação é manual. Liberar aqui só marca a versão que deve ser usada.',
+              style: TextStyle(fontSize: 12, color: corSuave(context))),
+        ),
+      _titulo('Versões no GitHub'),
+      if (disponiveis.isEmpty)
+        Text('Nenhum instalador do RemoteWork no release.',
+            style: TextStyle(color: corSuave(context)))
+      else
+        responsivo((estreito) =>
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!estreito)
+                _cabecalhoTabela(context, [
+                  ('Arquivo', 5),
+                  ('Compilado em', 3),
+                  ('Tamanho', 2),
+                  ('', 3)
+                ]),
+              for (var i = 0; i < disponiveis.length; i++)
+                _versao(
+                    disponiveis[i], i == 0, lib, estreito, '${sis['sistema']}'),
+            ])),
+    ];
+  }
+
+  Widget _versao(dynamic v, bool maisNova, Map<String, dynamic>? lib,
+      bool estreito, String sistema) {
     final liberada = lib != null && _int(lib['id']) == _int(v['id']);
+    final linux = sistema == 'linux';
     final acao = liberada
         ? Etiqueta('liberada', corEtiqueta('presencial'))
         : TextButton(
-            onPressed: () => _liberar(_int(v['id']),
-                'Quem tem versão anterior vai ver o botão Atualizar no app (Windows) pra instalar ${v['nome']}. Os PCs com o coletor também atualizam sozinhos, ao ligar ou às 3h. Confirmar?'),
-            child: const Text('Liberar para os PCs'));
+            onPressed: () => _liberar(
+                sistema,
+                _int(v['id']),
+                linux
+                    ? 'Liberar ${v['nome']}? No Linux a instalação é manual: baixe o arquivo e instale em cada PC.'
+                    : 'Quem tem versão anterior vai ver o botão Atualizar no app (Windows) pra instalar ${v['nome']}. Os PCs com o coletor também atualizam sozinhos, ao ligar ou às 3h. Confirmar?'),
+            child: Text(linux ? 'Liberar' : 'Liberar para os PCs'));
     if (estreito) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -925,11 +962,11 @@ class _AtualizacoesPageState
     );
   }
 
-  Widget _pc(dynamic p, Map<String, dynamic>? lib, bool estreito) {
+  Widget _pc(dynamic p, Set<String> liberadas, bool estreito) {
     final Widget selo;
     if (!_sim(p['ok'])) {
       selo = const Etiqueta('falhou', Color(0xFFA33A3A));
-    } else if (lib != null && p['sha256'] == lib['sha256']) {
+    } else if (liberadas.contains(p['sha256'])) {
       selo = Etiqueta('atualizado', corEtiqueta('presencial'));
     } else {
       selo = Etiqueta('versão anterior', corEtiqueta('ausente'));
