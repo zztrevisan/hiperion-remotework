@@ -92,6 +92,11 @@ try {
         if ((Get-Date) -gt $limite) { throw 'A instalacao nao terminou em 5 minutos.' }
         Start-Sleep -Seconds 3
     }
+    # o instalador, rodando como sistema, abre o icone da bandeja onde ninguem ve, e o app deixa de abrir o dele
+    Start-Sleep -Seconds 3
+    Get-CimInstance Win32_Process -Filter "Name = '$app.exe' AND SessionId = 0" |
+        Where-Object { $_.CommandLine -match '\s--tray(\s|$)' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Set-Estado 'pronto' "Atualizado para $($versao.nome)"
 } catch {
     Set-Estado 'erro' "$($_.Exception.Message)"

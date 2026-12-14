@@ -370,7 +370,7 @@ jobs:
             throw "RustDesk reports version '$reportedVersion', expected '$env:VERSION'"
           }
 
-      # Sem isto o app so abre em PC que ja tenha o Visual C++ instalado por outro programa
+      # O modo de privacidade (WindowInjection.dll) precisa do Visual C++, que nem todo PC tem
       - name: Inclui o Visual C++ no app
         shell: powershell
         run: |
