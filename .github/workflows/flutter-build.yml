@@ -124,6 +124,11 @@ jobs:
         shell: powershell
         run: ./kit/marca/aplicar-suporte.ps1 -Repo .
 
+      # o app e o atualizador comparam este numero com o da versao liberada
+      - name: Grava o numero da build Hiperion
+        shell: bash
+        run: echo "${{ inputs.versao_hiperion }}" > flutter/assets/hiperion-build.txt
+
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -363,6 +368,19 @@ jobs:
           }
           if ($reportedVersion -cne $env:VERSION) {
             throw "RustDesk reports version '$reportedVersion', expected '$env:VERSION'"
+          }
+
+      # O modo de privacidade (WindowInjection.dll) precisa do Visual C++, que nem todo PC tem
+      - name: Inclui o Visual C++ no app
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $arq = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'arm64' } else { 'x64' }
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\$arq\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          Copy-Item "$($crt.FullName)\*.dll" .\rustdesk
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            if (-not (Test-Path ".\rustdesk\$dll")) { throw "faltou $dll" }
           }
 
       - name: Build self-extracted executable

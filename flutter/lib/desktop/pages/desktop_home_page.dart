@@ -14,6 +14,7 @@ import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/hiperion/login_page.dart';
+import 'package:flutter_hbb/hiperion/atualizador.dart';
 import 'package:flutter_hbb/hiperion/este_pc.dart';
 import 'package:flutter_hbb/hiperion/navegacao.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -170,6 +171,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       ),
                     ),
                   ),
+                if (!isIncomingOnly) const AvisoAtualizacao(),
                 if (!isIncomingOnly && !isOutgoingOnly && !compacta)
                   const HiperionEstePc(),
                 if (!isIncomingOnly) const HiperionRodape(),

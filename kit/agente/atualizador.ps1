@@ -64,7 +64,8 @@ try {
 
     Write-Log "Instalando $($versao.nome)"
     $antes = if (Test-Path $exe) { (Get-Item $exe).LastWriteTimeUtc } else { [datetime]::MinValue }
-    Start-Process $arquivo -ArgumentList '--silent-install' -Wait
+    # sem -Wait: ele esperaria tambem o icone da bandeja, que o instalador deixa aberto
+    (Start-Process $arquivo -ArgumentList '--silent-install' -PassThru).WaitForExit()
     # o instalador volta antes de terminar: espera o exe novo e o servico rodando
     $limite = (Get-Date).AddMinutes(5)
     while (-not ((Test-Path $exe) -and (Get-Item $exe).LastWriteTimeUtc -gt $antes -and

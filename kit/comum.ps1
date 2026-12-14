@@ -44,7 +44,8 @@ function Install-App([string]$Origem) {
     if (-not (Test-Path $AppExe)) {
         $exe = Get-Instalador $Origem
         Write-Host "Instalando $NomeApp..."
-        Start-Process $exe -ArgumentList '--silent-install' -Wait
+        # sem -Wait: ele esperaria tambem o icone da bandeja, que o instalador deixa aberto
+        (Start-Process $exe -ArgumentList '--silent-install' -PassThru).WaitForExit()
         # o instalador volta antes de terminar; espera o exe e o servico aparecerem
         $limite = (Get-Date).AddSeconds(120)
         while (-not ((Test-Path $AppExe) -and (Get-Service $NomeApp -ErrorAction SilentlyContinue))) {

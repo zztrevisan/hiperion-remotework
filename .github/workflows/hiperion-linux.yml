@@ -54,6 +54,9 @@ jobs:
       - name: Apply Hiperion Linux package names
         run: python3 ./kit/marca/aplicar-linux.py .
 
+      - name: Grava o numero da build Hiperion
+        run: echo "${{ inputs.versao_hiperion }}" > flutter/assets/hiperion-build.txt
+
       - name: Set Swap Space
         uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
         with:

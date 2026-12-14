@@ -119,6 +119,18 @@ class PainelApi {
               'GET', '/api/eventos?pc=${_q(pc)}&dia=${_q(dia)}'))['eventos'] ??
           []);
 
+  static Future<Map<String, dynamic>?> versaoDoApp() async {
+    final v = (await _pedir('GET', '/api/app/versao'))['versao'];
+    return v == null ? null : _mapa(v);
+  }
+
+  static Future<String> linkDoApp(int id) async =>
+      '${(await _pedir('GET', '/api/app/link?id=$id'))['url']}';
+
+  static Future<void> contarVersao(String pc, int numero) async {
+    await _pedir('POST', '/api/app/resultado', {'pc': pc, 'numero': numero});
+  }
+
   /// Token do coletor de um PC; ja liga o PC a pessoa.
   static Future<Map<String, dynamic>> ligarColetor(
           String pc, int usuarioId) async =>

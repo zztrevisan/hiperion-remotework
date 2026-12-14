@@ -154,6 +154,7 @@ Edit-Arquivo 'src\common.rs' 'pub async fn do_check_software_update\(\) -> hbb_c
 # Painel de atividade: login e monitor do app
 if ($MonitorUrl) {
     Edit-Arquivo 'flutter\lib\hiperion\config.dart' "const kPainelUrl = '[^']*';" "const kPainelUrl = '$($MonitorUrl.TrimEnd('/'))';"
+    Edit-Arquivo 'flutter\assets\atualizador.ps1' "\`$Painel = '[^']*'" "`$Painel = '$($MonitorUrl.TrimEnd('/'))'"
 }
 
 # pedido de senha ao conectar: texto neutro, sem o nome do app de quem conecta
