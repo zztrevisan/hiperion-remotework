@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:get/get.dart';
 
+import 'coletor.dart';
 import 'config.dart';
 import 'conexoes_page.dart';
 import 'estilo.dart';
@@ -35,6 +36,10 @@ class HiperionNav {
   }
 }
 
+/// Janela estreita: a barra lateral vira uma coluna de icones e sobra espaco pro conteudo.
+bool barraCompacta(BuildContext context) =>
+    HiperionSessao.necessaria && MediaQuery.of(context).size.width < 760;
+
 /// Itens da barra lateral: Conexoes e as telas do monitor.
 class HiperionMenuLateral extends StatefulWidget {
   const HiperionMenuLateral({Key? key}) : super(key: key);
@@ -63,6 +68,7 @@ class _HiperionMenuLateralState extends State<HiperionMenuLateral> {
   @override
   Widget build(BuildContext context) {
     if (!HiperionSessao.necessaria) return const SizedBox.shrink();
+    final compacta = barraCompacta(context);
     return Obx(() {
       final u = HiperionSessao.usuario.value;
       if (u == null) return const SizedBox.shrink();
@@ -74,15 +80,18 @@ class _HiperionMenuLateralState extends State<HiperionMenuLateral> {
               texto: texto,
               selecionado: atual == s,
               contador: contador,
+              compacto: compacta,
               aoTocar: () => HiperionNav.secao.value = s);
-      Widget grupo(String texto) => Padding(
-            padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
-            child: Text(texto,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: corSuave(context))),
-          );
+      Widget grupo(String texto) => compacta
+          ? const Divider(height: 17)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(10, 14, 10, 6),
+              child: Text(texto,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: corSuave(context))),
+            );
       return Padding(
         padding: const EdgeInsets.fromLTRB(10, 16, 10, 8),
         child: Column(
@@ -117,12 +126,14 @@ class _ItemMenu extends StatelessWidget {
   final String texto;
   final bool selecionado;
   final int contador;
+  final bool compacto;
   final VoidCallback aoTocar;
   const _ItemMenu(
       {required this.icone,
       required this.texto,
       required this.selecionado,
       required this.contador,
+      required this.compacto,
       required this.aoTocar});
 
   @override
@@ -140,34 +151,52 @@ class _ItemMenu extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: aoTocar,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(children: [
-              Icon(icone,
-                  size: 18, color: selecionado ? cor : corSuave(context)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: Text(texto,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: cor,
-                          fontSize: 14,
-                          fontWeight: selecionado
-                              ? FontWeight.w600
-                              : FontWeight.w400))),
-              if (contador > 0)
-                Container(
+          child: compacto
+              ? Tooltip(
+                  message: contador > 0 ? '$texto ($contador)' : texto,
+                  child: SizedBox(
+                    height: 40,
+                    child: Stack(alignment: Alignment.center, children: [
+                      Icon(icone,
+                          size: 20,
+                          color: selecionado ? cor : corSuave(context)),
+                      if (contador > 0)
+                        Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Ponto(corEtiqueta('ausente'))),
+                    ]),
+                  ),
+                )
+              : Padding(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
-                      color: corEtiqueta('ausente'),
-                      borderRadius: BorderRadius.circular(999)),
-                  child: Text('$contador',
-                      style:
-                          const TextStyle(color: Colors.white, fontSize: 11)),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                  child: Row(children: [
+                    Icon(icone,
+                        size: 18, color: selecionado ? cor : corSuave(context)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text(texto,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: cor,
+                                fontSize: 14,
+                                fontWeight: selecionado
+                                    ? FontWeight.w600
+                                    : FontWeight.w400))),
+                    if (contador > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                            color: corEtiqueta('ausente'),
+                            borderRadius: BorderRadius.circular(999)),
+                        child: Text('$contador',
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 11)),
+                      ),
+                  ]),
                 ),
-            ]),
-          ),
         ),
       ),
     );
@@ -195,6 +224,42 @@ class _HiperionRodapeState extends State<HiperionRodape> {
           .take(2)
           .map((p) => p[0].toUpperCase())
           .join();
+      final conta = PopupMenuButton<String>(
+        tooltip: 'Conta',
+        icon: Icon(Icons.more_vert, size: 18, color: corSuave(context)),
+        onSelected: (v) async {
+          if (v == 'rede') {
+            await trocarRede(context);
+            if (mounted) setState(() {});
+          }
+          if (v == 'coletor') monitorarEstePc(context);
+          if (v == 'senha') trocarMinhaSenha(context);
+          if (v == 'sair') sairDoApp();
+        },
+        itemBuilder: (_) => [
+          if (mostraTrocaDeRede())
+            PopupMenuItem(
+                value: 'rede',
+                child: Text(redePublicaEmUso()
+                    ? 'Voltar pra rede da Hiperion'
+                    : 'Usar a rede pública do RustDesk')),
+          if (podeLigarColetor())
+            const PopupMenuItem(
+                value: 'coletor', child: Text('Monitorar este PC')),
+          const PopupMenuItem(value: 'senha', child: Text('Trocar senha')),
+          const PopupMenuItem(value: 'sair', child: Text('Sair')),
+        ],
+      );
+      final configuracoes = IconButton(
+        tooltip: 'Configurações',
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.settings_outlined, size: 18, color: corSuave(context)),
+        onPressed: DesktopTabPage.onAddSetting,
+      );
+      if (barraCompacta(context)) {
+        return Column(
+            mainAxisSize: MainAxisSize.min, children: [configuracoes, conta]);
+      }
       return Container(
         margin: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(children: [
@@ -231,35 +296,8 @@ class _HiperionRodapeState extends State<HiperionRodape> {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Configurações',
-            visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.settings_outlined,
-                size: 18, color: corSuave(context)),
-            onPressed: DesktopTabPage.onAddSetting,
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Conta',
-            icon: Icon(Icons.more_vert, size: 18, color: corSuave(context)),
-            onSelected: (v) async {
-              if (v == 'rede') {
-                await trocarRede(context);
-                if (mounted) setState(() {});
-              }
-              if (v == 'senha') trocarMinhaSenha(context);
-              if (v == 'sair') sairDoApp();
-            },
-            itemBuilder: (_) => [
-              if (mostraTrocaDeRede())
-                PopupMenuItem(
-                    value: 'rede',
-                    child: Text(redePublicaEmUso()
-                        ? 'Voltar pra rede da Hiperion'
-                        : 'Usar a rede pública do RustDesk')),
-              const PopupMenuItem(value: 'senha', child: Text('Trocar senha')),
-              const PopupMenuItem(value: 'sair', child: Text('Sair')),
-            ],
-          ),
+          configuracoes,
+          conta,
         ]),
       );
     });

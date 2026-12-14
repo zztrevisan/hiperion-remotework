@@ -119,6 +119,17 @@ class PainelApi {
               'GET', '/api/eventos?pc=${_q(pc)}&dia=${_q(dia)}'))['eventos'] ??
           []);
 
+  /// Token do coletor de um PC; ja liga o PC a pessoa.
+  static Future<Map<String, dynamic>> ligarColetor(
+          String pc, int usuarioId) async =>
+      _mapa(await _pedir(
+          'POST', '/api/coletor', {'pc': pc, 'usuarioId': usuarioId}));
+
+  static Future<List<dynamic>> sinais(String pc, String dia) async =>
+      List<dynamic>.from((await _pedir(
+              'GET', '/api/sinais?pc=${_q(pc)}&dia=${_q(dia)}'))['sinais'] ??
+          []);
+
   static Future<List<dynamic>> pendentes() async => List<dynamic>.from(
       (await _pedir('GET', '/api/justificativas'))['justificativas']);
 

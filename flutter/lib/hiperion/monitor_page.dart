@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
+import 'coleta.dart';
+import 'coletor.dart';
 import 'estilo.dart';
 import 'painel_api.dart';
 import 'sessao.dart';
@@ -103,17 +106,34 @@ class _EventosDoDiaState extends State<EventosDoDia> {
               child: CircularProgressIndicator(strokeWidth: 2)));
     }
     if (eventos.isEmpty) return const Text('Nenhum evento neste dia.');
-    return Wrap(spacing: 14, runSpacing: 6, children: [
-      for (final e in eventos)
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(hora(e['ts']),
-              style: TextStyle(fontSize: 12, color: corSuave(context))),
-          const SizedBox(width: 5),
-          Ponto(corStatus(context, '${e['status']}')),
-          const SizedBox(width: 4),
-          Text(kStatusNomes['${e['status']}'] ?? '${e['status']}',
-              style: const TextStyle(fontSize: 12)),
-        ]),
+    return Column(children: [
+      for (final (i, e) in eventos.indexed)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+                width: 44,
+                child: Text(hora(e['ts']),
+                    style: TextStyle(fontSize: 13, color: corSuave(context)))),
+            Column(children: [
+              const SizedBox(height: 4),
+              Ponto(corStatus(context, '${e['status']}'), tamanho: 10),
+              if (i < eventos.length - 1)
+                Expanded(
+                    child: Container(
+                        width: 2,
+                        margin: const EdgeInsets.only(top: 4),
+                        color: corLinha(context))),
+            ]),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(kStatusNomes['${e['status']}'] ?? '${e['status']}',
+                    style: const TextStyle(fontSize: 13)),
+              ),
+            ),
+          ]),
+        ),
     ]);
   }
 }
@@ -130,10 +150,10 @@ class HojePage extends StatefulWidget {
 class _HojePageState extends State<HojePage> {
   String _dia = _hoje();
   Map<String, dynamic>? _dados;
+  DateTime? _quando;
   var _erro = '';
   var _filtro = '';
   final _busca = TextEditingController();
-  final Set<String> _abertos = {};
   Timer? _timer;
 
   bool get _eHoje => _dia == _hoje();
@@ -142,7 +162,7 @@ class _HojePageState extends State<HojePage> {
   void initState() {
     super.initState();
     _atualizar();
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (_eHoje) _atualizar();
     });
   }
@@ -160,6 +180,7 @@ class _HojePageState extends State<HojePage> {
       if (!mounted) return;
       setState(() {
         _dados = d;
+        _quando = DateTime.now();
         _erro = '';
       });
     } catch (e) {
@@ -174,7 +195,6 @@ class _HojePageState extends State<HojePage> {
       _dia = formatarDia(d);
       _dados = null;
       _filtro = '';
-      _abertos.clear();
     });
     _atualizar();
   }
@@ -183,44 +203,77 @@ class _HojePageState extends State<HojePage> {
 
   @override
   Widget build(BuildContext context) {
-    return PaginaHiperion(
-      titulo: _eHoje ? 'Hoje' : 'Dia',
-      subtitulo: diaLegivel(_dia),
-      acoes: [
-        IconButton(
-            tooltip: 'Dia anterior',
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => _irPara(_data.subtract(const Duration(days: 1)))),
-        IconButton(
-          tooltip: 'Escolher dia',
-          icon: const Icon(Icons.calendar_today, size: 18),
-          onPressed: () async {
-            final d = await showDatePicker(
-                context: context,
-                initialDate: _data,
-                firstDate: DateTime(2024),
-                lastDate: DateTime.now());
-            if (d != null) _irPara(d);
-          },
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: kLarguraMaxima),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+                child: _cabecalho()),
+            Expanded(child: _corpo()),
+          ],
         ),
-        IconButton(
-            tooltip: 'Próximo dia',
-            icon: const Icon(Icons.chevron_right),
-            onPressed: _eHoje
-                ? null
-                : () => _irPara(_data.add(const Duration(days: 1)))),
-        if (!_eHoje)
-          TextButton(
-              onPressed: () => _irPara(DateTime.now()),
-              child: const Text('Hoje')),
-        IconButton(
-            tooltip: 'Atualizar',
-            icon: const Icon(Icons.refresh),
-            onPressed: _atualizar),
-      ],
-      corpo: _corpo(),
+      ),
     );
   }
+
+  Widget _cabecalho() {
+    return Row(children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_eHoje ? 'Equipe hoje' : 'Equipe no dia',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(
+                [
+                  diaLegivel(_dia),
+                  if (_eHoje && _quando != null)
+                    'atualizado às ${hora(_quando!.millisecondsSinceEpoch ~/ 1000)}',
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: corSuave(context))),
+          ],
+        ),
+      ),
+      if (!_eHoje)
+        TextButton(
+            style: TextButton.styleFrom(foregroundColor: corMarca(context)),
+            onPressed: () => _irPara(DateTime.now()),
+            child: const Text('Hoje')),
+      _botaoDia('Dia anterior', Icons.chevron_left,
+          () => _irPara(_data.subtract(const Duration(days: 1)))),
+      _botaoDia('Escolher dia', Icons.calendar_today_outlined, () async {
+        final d = await showDatePicker(
+            context: context,
+            initialDate: _data,
+            firstDate: DateTime(2024),
+            lastDate: DateTime.now());
+        if (d != null) _irPara(d);
+      }),
+      _botaoDia('Próximo dia', Icons.chevron_right,
+          _eHoje ? null : () => _irPara(_data.add(const Duration(days: 1)))),
+      _botaoDia('Atualizar', Icons.refresh, _atualizar),
+    ]);
+  }
+
+  Widget _botaoDia(String dica, IconData icone, VoidCallback? aoTocar) =>
+      IconButton(
+        tooltip: dica,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(icone,
+            size: 18,
+            color: corSuave(context).withOpacity(aoTocar == null ? 0.3 : 0.7)),
+        onPressed: aoTocar,
+      );
 
   Widget _corpo() {
     final dados = _dados;
@@ -231,6 +284,10 @@ class _HojePageState extends State<HojePage> {
     }
     final pcs = [
       for (final p in (dados['pcs'] as List? ?? []))
+        Map<String, dynamic>.from(p as Map)
+    ];
+    final semColeta = [
+      for (final p in (dados['semColeta'] as List? ?? []))
         Map<String, dynamic>.from(p as Map)
     ];
     final contagem = <String, int>{};
@@ -251,160 +308,406 @@ class _HojePageState extends State<HojePage> {
         return '${a['funcionario']}'.compareTo('${b['funcionario']}');
       });
 
-    Widget filtro(String chave, String texto, int n) => Padding(
-          padding: const EdgeInsets.only(right: 6, bottom: 6),
-          child: ChoiceChip(
-            showCheckmark: false,
-            selected: _filtro == chave,
-            onSelected: (_) => setState(() => _filtro = chave),
-            avatar: chave.isEmpty ? null : Ponto(corStatus(context, chave)),
-            label: Text('$texto  $n'),
-          ),
-        );
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      children: [
-        if (_erro.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(_erro, style: const TextStyle(color: Colors.red)),
-          ),
-        if (_eHoje)
-          Wrap(children: [
-            filtro('', 'Todos', pcs.length),
-            for (final s in kStatusOrdem)
-              if ((contagem[s] ?? 0) > 0)
-                filtro(s, kStatusNomes[s] ?? s, contagem[s] ?? 0),
-          ]),
-        const SizedBox(height: 4),
-        TextField(
-          controller: _busca,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'Buscar por nome ou PC',
-            prefixIcon: const Icon(Icons.search, size: 18),
-            isDense: true,
-            filled: true,
-            fillColor: corCaixa(context),
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-                borderSide: BorderSide.none),
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (pcs.isEmpty)
-          Vazio(_eHoje
-              ? 'Nenhum PC mandou sinal ainda hoje.'
-              : 'Nenhum PC teve atividade neste dia.')
-        else if (visiveis.isEmpty)
-          const Vazio('Nenhum PC com esse filtro.')
-        else
-          responsivo((estreito) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!estreito) _cabecalho(),
-                  for (final p in visiveis) _linha(p, estreito),
-                ],
-              )),
-      ],
-    );
+    return LayoutBuilder(builder: (context, c) {
+      const vao = 12.0;
+      final util = c.maxWidth - 40;
+      final colunas = (util / 250).floor().clamp(1, 4);
+      final largura = (util - vao * (colunas - 1)) / colunas;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        children: [
+          if (_erro.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(_erro, style: const TextStyle(color: Colors.red)),
+            ),
+          if (pcs.isEmpty)
+            AvisoColeta(
+                'Nenhum PC está sendo monitorado ainda',
+                'Abra o app no PC da empresa, entre com um usuário Admin e '
+                    'escolha “Monitorar este PC” no menu da sua conta, no canto '
+                    'de baixo. Os registros começam na hora.',
+                botao: podeLigarColetor() ? 'Monitorar este PC' : null,
+                aoTocar: () async {
+              await monitorarEstePc(context);
+              _atualizar();
+            })
+          else if (_eHoje) ...[
+            _equipe(pcs, contagem),
+            const SizedBox(height: 12),
+          ],
+          if (pcs.isNotEmpty)
+            TextField(
+              controller: _busca,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 14),
+              decoration: decoracaoCampo(
+                  context, 'Buscar pessoa ou PC', Icons.search,
+                  fim: _busca.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Limpar',
+                          icon: Icon(Icons.close,
+                              size: 16, color: corSuave(context)),
+                          onPressed: () => setState(_busca.clear))),
+            ),
+          if (pcs.isNotEmpty && visiveis.isEmpty)
+            const Vazio('Ninguém com esse filtro.')
+          else if (pcs.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Wrap(spacing: vao, runSpacing: vao, children: [
+                for (final p in visiveis) _cartao(p, largura),
+              ]),
+            ),
+          if (semColeta.isNotEmpty && _filtro.isEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 22, bottom: 10),
+              child: Text('Sem coleta · ${semColeta.length}',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: corSuave(context))),
+            ),
+            Wrap(spacing: vao, runSpacing: vao, children: [
+              for (final p in semColeta) _cartaoSemColeta(p, largura),
+            ]),
+          ],
+        ],
+      );
+    });
   }
 
-  Widget _cabecalho() {
-    final estilo = TextStyle(fontSize: 12, color: corSuave(context));
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(children: [
-        Expanded(flex: 3, child: Text('Funcionário', style: estilo)),
-        if (_eHoje) SizedBox(width: 130, child: Text('Agora', style: estilo)),
-        Expanded(flex: 4, child: Text('Tempo do dia', style: estilo)),
-        SizedBox(
-            width: 64,
-            child: Text('Ativo', textAlign: TextAlign.right, style: estilo)),
+  /// A equipe numa barra so; a legenda filtra a lista.
+  Widget _equipe(List<Map<String, dynamic>> pcs, Map<String, int> contagem) {
+    final total = pcs.length;
+    final ultimo =
+        pcs.fold<num>(0, (m, p) => math.max(m, _seg(p, 'ultimoSinal')));
+    final trabalhando =
+        (contagem['ativo'] ?? 0) + (contagem['presencial'] ?? 0);
+    final presentes = [
+      for (final s in const [
+        'ativo',
+        'presencial',
+        'almoco',
+        'ausente',
+        'desconectado',
+        'sem-sinal'
+      ])
+        if ((contagem[s] ?? 0) > 0) (s, contagem[s] ?? 0)
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      decoration: BoxDecoration(
+          color: corMarca(context).withOpacity(0.1),
+          borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text.rich(TextSpan(children: [
+          TextSpan(
+              text: '$trabalhando',
+              style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: corTexto(context))),
+          TextSpan(
+              text: ' de $total trabalhando agora',
+              style: TextStyle(fontSize: 15, color: corTexto(context))),
+        ])),
+        const SizedBox(height: 10),
+        Row(children: [
+          for (final (i, (s, n)) in presentes.indexed) ...[
+            if (i > 0) const SizedBox(width: 3),
+            Expanded(
+              flex: n,
+              child: Container(
+                height: 10,
+                decoration: BoxDecoration(
+                    color: corStatus(context, s).withOpacity(
+                        _filtro.isEmpty || _filtro == s ? 1 : 0.25),
+                    borderRadius: BorderRadius.circular(5)),
+              ),
+            ),
+          ],
+        ]),
+        const SizedBox(height: 8),
+        Transform.translate(
+          offset: const Offset(-8, 0),
+          child: Wrap(runSpacing: 2, children: [
+            for (final (s, n) in presentes) _legenda(s, n),
+          ]),
+        ),
+        const SizedBox(height: 4),
+        Text('Último registro recebido às ${horaSegundos(ultimo)}',
+            style: TextStyle(fontSize: 12, color: corSuave(context))),
       ]),
     );
   }
 
-  Widget _linha(Map<String, dynamic> p, bool estreito) {
-    final pc = '${p['pc']}';
-    final aberto = _abertos.contains(pc);
-    final status = '${p['status']}';
-    final apagado =
-        _eHoje && (status == 'sem-sinal' || status == 'desconectado');
-    final momento = _eHoje
-        ? '${status == 'sem-sinal' ? 'Último sinal às' : 'Desde'} ${hora(p['desde'])}'
-        : pc;
-    final ponto =
-        p['noPonto'] == true ? ' · online desde ${hora(p['entrada'])}' : '';
-    final nome = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${p['funcionario']}',
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14)),
-        Text('${_eHoje ? '$pc · $momento' : momento}$ponto',
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: corSuave(context))),
-      ],
-    );
-    final ativo = Text(tempo(p['ativo']),
-        textAlign: TextAlign.right, style: const TextStyle(fontSize: 14));
-    final Widget resumo = estreito
-        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: nome),
-              if (_eHoje) ...[
-                const SizedBox(width: 8),
-                Etiqueta.status(status),
-              ],
-            ]),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: BarraDia(p)),
-              const SizedBox(width: 10),
-              ativo,
-            ]),
-          ])
-        : Row(children: [
-            Expanded(flex: 3, child: nome),
-            if (_eHoje)
-              SizedBox(
-                  width: 130,
-                  child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Etiqueta.status(status))),
-            Expanded(flex: 4, child: BarraDia(p)),
-            SizedBox(width: 64, child: ativo),
-          ]);
-    return Container(
-      decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: corLinha(context)))),
-      child: Column(children: [
-        InkWell(
-          onTap: () =>
-              setState(() => aberto ? _abertos.remove(pc) : _abertos.add(pc)),
-          child: Opacity(
-            opacity: apagado ? 0.6 : 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: resumo,
-            ),
-          ),
+  Widget _legenda(String status, int n) {
+    final sel = _filtro == status;
+    return Material(
+      color: sel ? corMarca(context).withOpacity(0.2) : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => setState(() => _filtro = sel ? '' : status),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Ponto(corStatus(context, status)),
+            const SizedBox(width: 6),
+            Text('${kStatusNomes[status] ?? status} ',
+                style: TextStyle(fontSize: 13, color: corTexto(context))),
+            Text('$n',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: corTexto(context))),
+            if (sel) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.close, size: 14, color: corSuave(context)),
+            ],
+          ]),
         ),
-        if (aberto)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 14),
+      ),
+    );
+  }
+
+  static num _seg(Map<String, dynamic> p, String k) =>
+      p[k] is num ? p[k] as num : 0;
+
+  bool _fora(Map<String, dynamic> p) =>
+      _eHoje && (p['status'] == 'sem-sinal' || p['status'] == 'desconectado');
+
+  Widget _avatar(Map<String, dynamic> p) {
+    final status = '${p['status']}';
+    return AvatarPessoa('${p['funcionario']}',
+        cor: _fora(p) ? corSuave(context) : corMarca(context),
+        corPonto: _eHoje ? corStatus(context, status) : Colors.grey,
+        dica: _eHoje ? kStatusNomes[status] ?? status : '${p['pc']}');
+  }
+
+  Widget _situacao(Map<String, dynamic> p) {
+    final status = '${p['status']}';
+    return Text(
+        _eHoje
+            ? '${kStatusNomes[status] ?? status} desde ${hora(p['desde'])}'
+            : '${p['pc']}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+            fontSize: 12,
+            color: !_eHoje || _fora(p)
+                ? corSuave(context)
+                : corStatus(context, status)));
+  }
+
+  Widget _cartao(Map<String, dynamic> p, double largura) {
+    // quem passou o dia no escritorio nao tem tempo ativo no acesso remoto
+    final escritorio = _seg(p, 'ativo') == 0 && _seg(p, 'presencial') > 0;
+    final suave = TextStyle(fontSize: 12, color: corSuave(context));
+    return SizedBox(
+      width: largura,
+      child: Material(
+        color: corCaixa(context),
+        shape: RoundedRectangleBorder(
+            side: BorderSide(color: corLinha(context)),
+            borderRadius: BorderRadius.circular(12)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _detalhes(p),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                temposDoDia(context, p),
+                Row(children: [
+                  _avatar(p),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${p['funcionario']}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: _fora(p)
+                                    ? corSuave(context)
+                                    : corTexto(context))),
+                        const SizedBox(height: 2),
+                        _situacao(p),
+                      ],
+                    ),
+                  ),
+                ]),
                 const SizedBox(height: 12),
-                EventosDoDia(key: ValueKey('$pc$_dia'), pc: pc, dia: _dia),
+                Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(tempo(p[escritorio ? 'presencial' : 'ativo']),
+                          style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: _fora(p)
+                                  ? corSuave(context)
+                                  : corTexto(context))),
+                      const SizedBox(width: 5),
+                      Text(escritorio ? 'no escritório' : 'ativo',
+                          style: suave),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _eHoje
+                            ? Text('${p['pc']}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: suave)
+                            : const SizedBox.shrink(),
+                      ),
+                    ]),
+                const SizedBox(height: 8),
+                BarraDia(p, altura: 6),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cartaoSemColeta(Map<String, dynamic> p, double largura) {
+    final suave = TextStyle(fontSize: 12, color: corSuave(context));
+    return Container(
+      width: largura,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          border: Border.all(color: corLinha(context)),
+          borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        AvatarPessoa('${p['funcionario']}',
+            cor: corSuave(context), corPonto: Colors.grey, dica: 'Sem coleta'),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${p['funcionario']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: corTexto(context))),
+              const SizedBox(height: 2),
+              Text('${p['pc']} nunca enviou dados', style: suave),
+              if (p['entrada'] != null)
+                Text(
+                    'Marcou atividade: ${hora(p['entrada'])} até '
+                    '${p['noPonto'] == true ? 'agora' : hora(p['saida'])}',
+                    style: suave),
+            ],
+          ),
+        ),
       ]),
+    );
+  }
+
+  /// O dia da pessoa, num painel que entra pela direita.
+  void _detalhes(Map<String, dynamic> p) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Fechar',
+      barrierColor: Colors.black45,
+      transitionDuration: const Duration(milliseconds: 180),
+      transitionBuilder: (_, anim, __, filho) => SlideTransition(
+          position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+              .animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+          child: filho),
+      pageBuilder: (ctx, _, __) => Align(
+        alignment: Alignment.centerRight,
+        child: Material(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: SizedBox(
+            width: 360,
+            height: double.infinity,
+            child: _painelDetalhes(ctx, p),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _painelDetalhes(BuildContext ctx, Map<String, dynamic> p) {
+    final suave = TextStyle(fontSize: 13, color: corSuave(context));
+    Widget titulo(String t) => Padding(
+        padding: const EdgeInsets.only(top: 22, bottom: 10),
+        child: Text(t,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)));
+    Widget linha(String rotulo, String valor, {String? status}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            if (status != null) ...[
+              Ponto(corStatus(context, status)),
+              const SizedBox(width: 8),
+            ],
+            Expanded(child: Text(rotulo, style: suave)),
+            Text(valor,
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+          ]),
+        );
+    final fim = p['noPonto'] == true ? 'agora' : hora(p['saida']);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      children: [
+        Row(children: [
+          _avatar(p),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${p['funcionario']}',
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                _situacao(p),
+              ],
+            ),
+          ),
+          IconButton(
+              tooltip: 'Fechar',
+              icon: Icon(Icons.close, size: 20, color: corSuave(context)),
+              onPressed: () => Navigator.pop(ctx)),
+        ]),
+        titulo('Tempo do dia'),
+        BarraDia(p),
+        const SizedBox(height: 8),
+        linha('Ativo', tempo(p['ativo']), status: 'ativo'),
+        linha('Ausente', tempo(p['ausente']), status: 'ausente'),
+        linha('Almoço', tempo(p['almoco']), status: 'almoco'),
+        linha('No escritório', tempo(p['presencial']), status: 'presencial'),
+        if (_seg(p, 'justificado') > 0)
+          linha('Justificado', tempo(p['justificado'])),
+        titulo('Registros do PC'),
+        RegistrosDoDia(pc: '${p['pc']}', dia: _dia, aoVivo: _eHoje),
+        titulo('Atividade online'),
+        if (p['entrada'] == null)
+          Text('Não iniciou neste dia.', style: suave)
+        else
+          linha('Das ${hora(p['entrada'])} até $fim', tempo(p['ponto'])),
+        titulo('PC'),
+        linha('Nome', '${p['pc']}'),
+        linha('Primeira conexão', hora(p['primeiraConexao'])),
+        linha('Última conexão', hora(p['ultimaConexao'])),
+        titulo('Linha do dia'),
+        EventosDoDia(pc: '${p['pc']}', dia: _dia),
+      ],
     );
   }
 }
@@ -508,8 +811,11 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
           titulo: 'Seu PC hoje',
           filhos: [
             if (pc == null)
-              Text('Nenhum sinal do seu PC hoje.',
-                  style: TextStyle(color: corSuave(context)))
+              const AvisoColeta(
+                  'Seu PC ainda não é monitorado',
+                  'Nenhum dado do seu PC da empresa foi recebido. Os tempos só '
+                      'aparecem aqui depois que o administrador ativar o '
+                      'monitoramento nele.')
             else ...[
               Row(children: [
                 Etiqueta.status('${pc['status']}'),
@@ -521,6 +827,8 @@ class _MeuDiaPageState extends State<MeuDiaPage> {
               BarraDia(pc),
               const SizedBox(height: 14),
               temposDoDia(context, pc),
+              const SizedBox(height: 16),
+              RegistrosDoDia(pc: '${pc['pc']}', dia: _hoje(), aoVivo: true),
             ],
             const SizedBox(height: 14),
             OutlinedButton.icon(

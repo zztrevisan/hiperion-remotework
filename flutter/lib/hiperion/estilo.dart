@@ -162,6 +162,73 @@ Color corCaixa(BuildContext context) =>
 
 Color corLinha(BuildContext context) => Theme.of(context).dividerColor;
 
+/// Campo de texto das telas novas: borda fina e icone na frente.
+InputDecoration decoracaoCampo(
+    BuildContext context, String dica, IconData icone,
+    {Widget? fim}) {
+  OutlineInputBorder borda(Color cor) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: cor));
+  return InputDecoration(
+    hintText: dica,
+    isDense: true,
+    filled: true,
+    fillColor: corCaixa(context),
+    hoverColor: Colors.transparent,
+    prefixIcon: Icon(icone, size: 20, color: corSuave(context)),
+    suffixIcon: fim,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    border: borda(corLinha(context)),
+    enabledBorder: borda(corLinha(context)),
+    focusedBorder: borda(corMarca(context)),
+  );
+}
+
+/// Iniciais da pessoa com a bolinha do status no canto.
+class AvatarPessoa extends StatelessWidget {
+  final String nome;
+  final Color cor;
+  final Color corPonto;
+  final String dica;
+  const AvatarPessoa(this.nome,
+      {Key? key, required this.cor, required this.corPonto, required this.dica})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final iniciais = nome
+        .split(RegExp(r'[\s._-]+'))
+        .where((t) => t.isNotEmpty)
+        .take(2)
+        .map((t) => t.characters.first.toUpperCase())
+        .join();
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: cor.withOpacity(0.15),
+          child: Text(iniciais,
+              style: TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w600, color: cor)),
+        ),
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                shape: BoxShape.circle),
+            child: Tooltip(message: dica, child: Ponto(corPonto, tamanho: 10)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
 class Etiqueta extends StatelessWidget {
   final String texto;
   final Color cor;
@@ -197,7 +264,8 @@ class Ponto extends StatelessWidget {
 /// Barra com a divisao do dia (ativo, ausente, escritorio, almoco), como no painel web.
 class BarraDia extends StatelessWidget {
   final Map<String, dynamic> pc;
-  const BarraDia(this.pc, {Key? key}) : super(key: key);
+  final double altura;
+  const BarraDia(this.pc, {Key? key, this.altura = 10}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +277,7 @@ class BarraDia extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(3),
       child: Container(
-        height: 10,
+        height: altura,
         color: corCaixa(context),
         child: Row(children: [
           for (final p in partes)
