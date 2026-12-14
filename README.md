@@ -1,122 +1,237 @@
-# Hiperion RemoteWork
+<div align="center">
 
-Acesso remoto da Hiperion Assessoria Contábil. Uso interno, sem venda ou distribuição externa. Do mesmo código saem dois apps:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="kit/marca/arte/hiperion-remotework-branco.png">
+  <img src="kit/marca/arte/hiperion-remotework.png" alt="Hiperion RemoteWork" width="460">
+</picture>
 
-| App | Para quem | Como roda | Baixar |
-|---|---|---|---|
-| **Hiperion RemoteWork** | Funcionários: acessam de casa o PC da empresa. Também é o app do técnico. | Instalado. Aceita senha permanente. | [Windows](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion) · [Linux](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux) |
-| **Hiperion Suporte** | Clientes: recebem atendimento da Hiperion no próprio computador. | Portátil, sem instalar. Só senha temporária. | [Windows e Linux](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte) |
+### O PC da empresa, de onde você estiver.
 
-Use sempre o arquivo com o maior número `h`. O repositório é privado, então esses links só abrem para quem tem acesso a ele.
+Acesso remoto, acompanhamento da equipe e suporte a clientes<br>
+da **Hiperion Assessoria Contábil**, num app só nosso.
 
-## Hiperion RemoteWork
+[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows-2B6CA8?style=for-the-badge)](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion)
+[![Baixar para Linux](https://img.shields.io/badge/Baixar-Linux-2B6CA8?style=for-the-badge)](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux)
+[![Baixar o Suporte](https://img.shields.io/badge/Baixar-Suporte-14213D?style=for-the-badge)](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte)
 
-- **Login obrigatório:** o funcionário entra com o usuário e a senha do painel de atividade. O login vale 12 horas, inclusive sem internet. Sem login o app não conecta a outro PC, mas o PC da empresa continua **recebendo** conexão.
-- **Conexões:** os PCs aparecem em cartões, com o nome da pessoa, separados em online e offline. Arquivos, câmera, terminal e túnel TCP ficam no menu de cada um.
-- **Monitor dentro do app:** Meu dia, Hoje, Justificativas, Relatório mensal, Usuários e Atualizações. O que cada um vê depende do perfil:
+[O app](#o-app) · [Suporte](#hiperion-suporte) · [Como funciona](#como-funciona) · [Instalar](#instalar) · [Compilar](#compilar) · [Guias](#guias) · [Licença](#origem-e-licença)
 
-| Perfil | Acesso |
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hiperion/conexoes-escuro.webp">
+  <img src="docs/hiperion/conexoes-claro.webp" alt="Tela de conexões, com os PCs da equipe separados em online e offline" width="900">
+</picture>
+
+<sub>As pessoas, os PCs e os números das imagens são inventados.</sub>
+
+</div>
+
+## Dois apps, um código
+
+| | Hiperion RemoteWork | Hiperion Suporte |
+|---|---|---|
+| **Para quem** | Funcionários e técnicos | Clientes em atendimento |
+| **Para quê** | Usar de casa o PC da empresa | Receber ajuda no próprio computador |
+| **Como roda** | Instalado, com login | Portátil: abre e usa, sem instalar |
+| **Senha** | Permanente ou temporária | Só temporária |
+| **Baixar** | [Windows](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion) · [Linux](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux) | [Windows e Linux](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte) |
+
+> [!TIP]
+> Baixe sempre o arquivo com o maior número `h`. O repositório é privado: os links só abrem para quem tem acesso a ele.
+
+## O app
+
+### Conecte em um clique
+
+Cada PC aparece com o nome da pessoa e se está online. Transferência de arquivos, câmera, terminal e túnel TCP ficam no menu de cada cartão.
+
+O **login é obrigatório** para acessar outro PC e vale 12 horas, mesmo se a internet cair. O PC da empresa continua recebendo conexão sem ninguém logado no app.
+
+### Veja a equipe agora
+
+Quem está ativo, ausente, no almoço ou no escritório, com o tempo de cada um.
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hiperion/hoje-escuro.webp">
+  <img src="docs/hiperion/hoje-claro.webp" alt="Tela Hoje, com o resumo da equipe e um cartão por pessoa" width="820">
+</picture>
+</div>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/hiperion/meu-dia.webp" alt="Tela Meu dia, com a atividade online e a linha do tempo do PC"></td>
+    <td width="50%"><img src="docs/hiperion/justificativas.webp" alt="Tela Justificativas, com os botões Recusar e Aprovar"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Meu dia</b><br>Cada um vê os próprios tempos, marca o almoço e justifica ausências.</td>
+    <td valign="top"><b>Justificativas</b><br>Chegam com o motivo e, se houver, uma foto. Um clique aprova ou recusa.</td>
+  </tr>
+</table>
+
+O app também tem **relatório mensal** com exportação para planilha, **usuários** e **atualizações**.
+
+> [!IMPORTANT]
+> A atividade online é só acompanhamento. O ponto oficial continua no **Flash**.
+
+### Cada um vê o que precisa
+
+| | Funcionário | Administração | Admin |
+|---|:---:|:---:|:---:|
+| Conectar aos PCs | ✅ | ✅ | ✅ |
+| Meu dia, almoço e justificativas próprias | ✅ | ✅ | ✅ |
+| Ver a equipe e o relatório | | ✅ | ✅ |
+| Aprovar justificativas | | ✅ | ✅ |
+| Usuários | | só consulta | ✅ |
+| Liberar atualizações e monitorar PCs | | | ✅ |
+
+### O que o monitor registra
+
+Uma vez por minuto, o PC da empresa envia **se há acesso remoto aberto** e **há quanto tempo não se usa teclado ou mouse**. Não registra tela, teclas, sites nem arquivos.
+
+Só aparecem dados dos PCs com o coletor ativado. Da h6 em diante, no Windows, o Admin ativa em **Monitorar este PC**, no menu da conta.
+
+### Atualiza com um clique
+
+1. O Admin libera a versão em **Atualizações**.
+2. No Windows, o app mostra **Versão nova disponível**.
+3. A pessoa clica em **Atualizar**. O arquivo é conferido antes de instalar, e ela não precisa ser administradora do PC.
+
+Os PCs com o coletor também atualizam sozinhos, ao ligar e às 3h. Quem está na h5 ou anterior instala a nova à mão uma vez. No Linux, é sempre pelo `.deb` novo.
+
+## Hiperion Suporte
+
+<img src="docs/hiperion/suporte.webp" alt="Janela do Hiperion Suporte, com o ID e a senha de uso único" width="250" align="right">
+
+Para atender um cliente sem instalar nada na máquina dele:
+
+1. O cliente abre o arquivo: `.exe` no Windows, `.AppImage` no Linux.
+2. Passa o **ID** e a **senha** para o técnico.
+3. O técnico conecta pelo RemoteWork.
+
+O cliente fica no controle:
+
+- **Vê tudo:** o técnico não consegue cobrir a tela.
+- **Senha só daquele atendimento:** não existe senha permanente.
+- **Só recebe conexão:** não há menu, configurações nem campo para acessar outros PCs.
+- **Sem instalação:** fechou a janela, acabou o atendimento.
+
+No Linux, é preciso marcar o arquivo como executável antes de abrir. O Suporte não se atualiza sozinho: a cada versão, mande o arquivo novo.
+
+Detalhes em [`kit/marca/SUPORTE.md`](kit/marca/SUPORTE.md).
+
+<br clear="right">
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    casa["<b>PC de casa</b><br>RemoteWork"]
+    rede(["Servidor de conexão"])
+    empresa["<b>PC da empresa</b><br>RemoteWork + coletor"]
+    cliente["<b>PC do cliente</b><br>Suporte"]
+    painel[("<b>Painel</b><br>login, atividade<br>e versões")]
+
+    casa <-->|acesso remoto| rede
+    rede <--> empresa
+    rede <-->|atendimento| cliente
+    casa -.->|login| painel
+    empresa -.->|sinal por minuto| painel
+```
+
+- **Servidor de conexão:** faz os PCs se encontrarem. Por enquanto é o público do RustDesk; depois será o [servidor próprio da Hiperion](servidor/LEIAME.md). O público pode pedir que quem conecta entre com uma conta, como Google ou GitHub. Quem recebe a conexão não precisa.
+- **Painel:** guarda os usuários, a atividade e a versão liberada. Também abre no navegador. Fica no repositório [`hiperion-remotework-painel`](https://github.com/zztrevisan/hiperion-remotework-painel).
+
+## Instalar
+
+**Um PC só:** baixe o arquivo em [Windows](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion) ou [Linux](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux), instale e entre com o usuário que o Admin criou.
+
+**Vários PCs com Windows:** use o [kit de instalação](kit/LEIAME.md), que prepara o PC da empresa e o de casa.
+
+Para quem vai usar, mande o [guia do funcionário](kit/GUIA-FUNCIONARIO.md).
+
+## Compilar
+
+Em **Actions**, escolha o workflow, clique em **Run workflow** e informe o número da versão:
+
+| Workflow | Gera | Publica em |
+|---|---|---|
+| **Hiperion RemoteWork - Windows** | `.exe` | [hiperion](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion) |
+| **Hiperion RemoteWork - Linux** | `.deb` (Ubuntu, Debian, Mint) | [hiperion-linux](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-linux) |
+| **Hiperion Suporte - Windows** | `.exe` | [hiperion-suporte](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte) |
+| **Hiperion Suporte - Linux** | `.AppImage` | [hiperion-suporte](https://github.com/zztrevisan/hiperion-remotework/releases/tag/hiperion-suporte) |
+
+Leva de 35 a 55 minutos e publica sozinho. Nos PCs, a versão só chega depois que o Admin liberar.
+
+No nome `1.5.1-h6`, `1.5.1` é a versão do RustDesk e `h6` é a nossa. **Suba o `h` a cada versão.**
+
+<details>
+<summary><b>Rodar os testes do painel</b></summary>
+
+<br>
+
+Precisa do Node.js 24. O painel entra aqui como submódulo:
+
+```bash
+git submodule update --init servidor/monitor
+cd servidor/monitor
+npm test
+```
+
+</details>
+
+## Guias
+
+| Guia | Para quê |
 |---|---|
-| **Admin** | Tudo, inclusive usuários e atualizações |
-| **Administração** | Vê a equipe, aprova justificativas e vê o relatório. A lista de usuários é só para consulta. |
-| **Funcionário** | Só o próprio dia, o almoço e as justificativas |
+| [Guia do funcionário](kit/GUIA-FUNCIONARIO.md) | Instalar em casa e usar no dia a dia |
+| [Kit de instalação](kit/LEIAME.md) | Preparar os PCs da empresa e de casa |
+| [Servidor e painel](servidor/LEIAME.md) | Subir o servidor próprio, o painel e as atualizações |
+| [Marca](kit/marca/LEIAME.md) | Trocar nome, logos e servidor do app |
+| [Suporte](kit/marca/SUPORTE.md) | Como o app de atendimento é gerado e usado |
 
-- **Registro de atividade:** o monitor só tem dados dos PCs da empresa com o coletor instalado. A partir da h6, no Windows, o Admin ativa pelo próprio app, em **Monitorar este PC**, no menu da conta.
-- **Tela de privacidade:** no Windows, mostra a marca da Hiperion, o nome do funcionário e o do PC.
+<details>
+<summary><b>Onde fica cada coisa no código</b></summary>
 
-### Atualizar o app
+<br>
 
-O Admin libera a versão em **Atualizações**. Quem usa o app no Windows vê **Versão nova disponível** e atualiza com um clique, sem ser administrador do PC. Os PCs com o coletor também atualizam sozinhos, ao ligar e às 3h.
+| Pasta | O que tem |
+|---|---|
+| [`flutter/lib/hiperion/`](flutter/lib/hiperion) | Telas próprias: login, conexões, monitor e atualizações |
+| [`kit/`](kit) | Scripts de instalação, coletor de atividade e marca |
+| [`servidor/`](servidor) | Servidor próprio e o painel (`servidor/monitor`) |
+| `src/`, `flutter/`, `libs/` | Código do app, baseado no RustDesk |
 
-- Quem está na h5 ou anterior precisa instalar a nova versão à mão uma vez.
-- No Linux não há esse botão: instale o `.deb` novo.
+O Suporte não tem código separado: na compilação, o [`aplicar-suporte.ps1`](kit/marca/aplicar-suporte.ps1) transforma o RemoteWork em Suporte.
 
-## Origem
+</details>
 
-Este projeto é uma versão modificada do [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.1, com a biblioteca [hbb_common](https://github.com/rustdesk/hbb_common) incluída como pasta. Os commits exatos de partida estão em [HIPERION-BASE.txt](HIPERION-BASE.txt).
+## Origem e licença
 
-O RustDesk é da Purslane Tech Pte. Ltd. e tem licença AGPL-3.0. Este projeto segue a mesma licença: veja [LICENCE](LICENCE). Hiperion RemoteWork não é um produto oficial do RustDesk nem tem vínculo com seus autores.
+Versão modificada do [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.1, com a biblioteca [hbb_common](https://github.com/rustdesk/hbb_common) incluída como pasta. Os commits de partida estão em [HIPERION-BASE.txt](HIPERION-BASE.txt).
 
-## Modificações em relação ao RustDesk
+O RustDesk é da Purslane Tech Pte. Ltd. e tem licença **AGPL-3.0**. Este projeto segue a mesma licença: veja [LICENCE](LICENCE). Quem usa qualquer um dos apps tem direito a receber este código-fonte, se pedir. O Hiperion RemoteWork não é um produto oficial do RustDesk nem tem vínculo com seus autores.
 
-Alterações feitas a partir de 30/10/2026:
+<details>
+<summary><b>Modificações em relação ao RustDesk</b> (a partir de 30/10/2026)</summary>
+
+<br>
 
 - **Nome e marca:** app renomeado para `HiperionRemoteWork`, com nome, ícones, logos e propriedades do `.exe` trocados, inclusive no instalador.
+- **Telas próprias:** login, conexões, monitor e atualizações ficam em [`flutter/lib/hiperion/`](flutter/lib/hiperion).
 - **Tela inicial:** texto "Desenvolvido por RustDesk" removido. O copyright original continua em Configurações → Sobre.
 - **Barra de abas:** título fixo trocado pelo nome do app.
 - **Contas do RustDesk:** login, aba Conta e catálogo de endereços desativados.
 - **Links e termos:** links de privacidade, site, preços e acordo de licença do RustDesk removidos da interface. A instalação mostra um aviso da Hiperion. O Sobre mostra a autoria de Guilherme Trevisan e mantém o crédito e o copyright do RustDesk.
 - **Pedido de senha:** ao conectar, o texto não cita mais o nome do app ("Digite a senha que aparece na tela do outro computador").
-- **Instalação:** o instalador agora renomeia o `.exe` para o nome do app, como a rotina de atualização já fazia.
-- **Telas próprias:** login, conexões, monitor e atualizações ficam em [`flutter/lib/hiperion/`](flutter/lib/hiperion).
+- **Instalação:** o instalador renomeia o `.exe` para o nome do app, como a rotina de atualização já fazia.
 - **Atualização:** o instalador do Windows registra uma tarefa do sistema que só instala a versão liberada no painel, conferindo o SHA-256.
-- **Modo de privacidade:** tela com a marca da Hiperion, montada na CI por [`kit/marca/privacidade/`](kit/marca/privacidade).
-- **Compilação:** workflows reduzidos a Windows x64, com os workflows manuais `hiperion-windows.yml` (RemoteWork) e `hiperion-suporte-windows.yml` (Suporte). O `hiperion-suporte-linux.yml` gera o Suporte em AppImage. O `hiperion-linux.yml` gera o `.deb` do RemoteWork para Linux x86_64; na CI, o [`kit/marca/aplicar-linux.py`](kit/marca/aplicar-linux.py) troca os nomes do pacote (`rustdesk` → `hiperionremotework`).
+- **Modo de privacidade:** no Windows, a tela mostra a marca da Hiperion, o nome do funcionário e o do PC. É montada na CI por [`kit/marca/privacidade/`](kit/marca/privacidade).
+- **Suporte:** nome, ícone e pasta de configuração próprios, só recebe conexão, só senha temporária, sem instalação e sem modo de privacidade. O crédito ao RustDesk fica no `LICENCA.txt` dentro do pacote.
+- **Compilação:** só os workflows manuais da Hiperion. No Linux, o [`aplicar-linux.py`](kit/marca/aplicar-linux.py) troca os nomes do pacote na CI (`rustdesk` → `hiperionremotework`).
 - **Repositório:** `libs/hbb_common` entra como pasta, não como submódulo, e o `.gitignore` não ignora mais PNG e SVG.
 
-### Rede
-
-Por enquanto os dois apps usam o servidor público do RustDesk. Depois vão para o servidor próprio da Hiperion ([`servidor/`](servidor/LEIAME.md)). O servidor público pode pedir que quem conecta entre com uma conta (Google ou GitHub, por exemplo); quem recebe a conexão não precisa.
-
-## Hiperion Suporte
-
-Ferramenta para atender clientes sem instalar nada na máquina deles. O cliente abre o arquivo (`.exe` no Windows, `.AppImage` no Linux), vê a janela com o ID e a senha e passa os dois para o técnico, que conecta pelo RemoteWork. O atendimento é sempre com o cliente presente e vendo a sessão.
-
-Diferenças em relação ao RemoteWork:
-
-- **Não instala:** roda só em modo portátil e ignora `--install`, `--silent-install` e `--update`.
-- **Tela mínima:** só recebe conexão. A janela é compacta e mostra o ícone, uma instrução curta, o ID e a senha. Não tem campo para conectar a outro PC, menu nem configurações.
-- **Só senha temporária:** a senha permanente fica bloqueada (tela, IPC e `--password`).
-- **Sem modo de privacidade:** o técnico não consegue cobrir a tela do cliente.
-- **Identidade própria:** nome "Hiperion Suporte", ícone da águia com fone e pasta de configuração separada (`%APPDATA%\HiperionSuporte`). O crédito ao RustDesk, que a licença exige, fica no `LICENCA.txt` dentro do pacote.
-- **Não se atualiza sozinho:** a cada versão, mande o arquivo novo ao cliente.
-
-No Linux, o cliente marca o arquivo como executável antes de abrir.
-
-O Suporte não tem código próprio no repositório. Na compilação, a CI aplica o [`kit/marca/aplicar-suporte.ps1`](kit/marca/aplicar-suporte.ps1) por cima do código do RemoteWork e descarta a alteração no fim. Detalhes em [`kit/marca/SUPORTE.md`](kit/marca/SUPORTE.md).
-
-## Estrutura
-
-| Pasta | O que tem |
-|---|---|
-| raiz (`src/`, `flutter/`, `libs/`...) | Código do app, baseado no RustDesk |
-| [`kit/`](kit/LEIAME.md) | Scripts para instalar nos PCs da empresa e de casa, o agente de atividade e a marca |
-| [`kit/marca/`](kit/marca/LEIAME.md) | Marca do RemoteWork e a variante Suporte ([SUPORTE.md](kit/marca/SUPORTE.md)) |
-| [`servidor/`](servidor/LEIAME.md) | Servidor próprio em Windows e o painel de atividade |
-| [`servidor/monitor/`](servidor/monitor) | Painel (submódulo → [`hiperion-remotework-painel`](https://github.com/zztrevisan/hiperion-remotework-painel)): login, perfis, almoço, justificativas, fotos, relatório mensal e atualizações dos PCs |
-
-Os apps, o kit e o painel rodam separados. Só os apps passam pela compilação do GitHub Actions.
-
-O painel fica num repositório próprio, ligado aqui como submódulo em `servidor/monitor`. Num clone novo, traga o conteúdo dele com:
-
-```bash
-git submodule update --init servidor/monitor
-```
-
-## Testes do painel
-
-Precisa do Node.js 24.
-
-```bash
-cd servidor/monitor
-npm test
-```
-
-## Compilar
-
-Em **Actions**, escolha o workflow e clique em **Run workflow**:
-
-| Workflow | Gera | Onde fica |
-|---|---|---|
-| **Hiperion RemoteWork - Windows** | `HiperionRemoteWork-1.5.1-h<n>-x86_64.exe` | **Releases → hiperion** e artefato `hiperion-instalador` |
-| **Hiperion Suporte - Windows** | `HiperionSuporte-1.5.1-h<n>-x86_64.exe` | **Releases → hiperion-suporte** e artefato `hiperion-suporte` |
-| **Hiperion Suporte - Linux** | `HiperionSuporte-1.5.1-h<n>-x86_64.AppImage` | **Releases → hiperion-suporte** e artefato `hiperion-suporte-linux` |
-| **Hiperion RemoteWork - Linux** | `HiperionRemoteWork-1.5.1-h<n>-x86_64.deb` (Ubuntu, Debian, Mint) | **Releases → hiperion-linux** e artefato `hiperion-linux` |
-
-Cada compilação leva de 35 a 55 minutos e já publica o arquivo na página de Releases. No RemoteWork, os PCs só recebem a versão depois que o Admin liberar em **Atualizações**.
-
-No **Run workflow** há o campo **Numero da build Hiperion**. O `1.5.1` é a versão do RustDesk e não muda; o `h<n>` é a numeração da Hiperion — suba esse número a cada release (h1, h2, h3…) para o painel e o nome do arquivo distinguirem uma build da outra.
-
-## Código-fonte
-
-Quem usa qualquer um dos apps tem direito a receber este código-fonte, se pedir.
+</details>
