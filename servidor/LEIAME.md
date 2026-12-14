@@ -88,7 +88,7 @@ Tudo isso também está **dentro do app**, sem abrir o navegador.
 
 **Fotos:** o administrador clica no círculo do cartão para colocar ou trocar a foto do funcionário. Sem foto, aparecem as iniciais. A foto vai para 256×256, fica só no banco do painel e só quem tem login vê.
 
-![Exemplo do painel](monitor/exemplo-painel.png)
+![Exemplo do painel](../docs/hiperion/hoje-escuro.webp)
 
 **Como o agente funciona:** é uma tarefa agendada que inicia no logon, na sessão do usuário do PC da empresa. Na h6, o Admin ativa em **Monitorar este PC**, no menu da conta; também dá para instalar pelo [kit](../kit/LEIAME.md#coletor-de-atividade). Sem ele, o PC aparece como **Sem coleta**. A cada minuto ele envia o nome do PC, se há acesso remoto aberto e há quantos segundos foi o último uso de teclado ou mouse. Mais nada.
 
