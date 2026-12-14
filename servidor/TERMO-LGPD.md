@@ -31,6 +31,7 @@ O agente roda **no computador da empresa**, não no seu. A cada minuto, enquanto
 | Dado | O que é |
 |---|---|
 | Nome do computador da empresa | identificador do equipamento (ex.: `PC-01`), vinculado ao seu usuário no painel |
+| Seu nome | o nome cadastrado para aquele computador |
 | Sessão remota aberta | se há ou não acesso remoto em andamento |
 | Segundos desde o último uso de teclado ou mouse | tempo de inatividade, **sem** registrar quais teclas ou cliques |
 | Data e hora do sinal | momento do envio |
@@ -41,7 +42,9 @@ A partir desses sinais, o painel guarda:
 - os **totais diários**: tempo ativo, ausente, presencial, primeira e última
   conexão do dia;
 - o **histórico de mudanças de status**, com data e hora;
+- **cada sinal recebido, minuto a minuto**, com a hora de chegada;
 - as **pausas de almoço** que você marcar (início e fim);
+- o **início e o fim da atividade online** que você marcar no aplicativo;
 - as **justificativas de ausência** que você enviar: dia, minutos, motivo escrito,
   anexo opcional e a decisão do gestor;
 - sua **foto de perfil**, se usada, e seu nome e usuário de acesso ao painel;
@@ -56,12 +59,10 @@ Para que não haja dúvida, o agente e o painel **não** registram:
 - sites visitados, aplicativos usados ou arquivos abertos;
 - áudio, imagem de câmera, localização geográfica;
 - conteúdo de e-mails, mensagens ou documentos;
-- **qualquer dado do seu computador pessoal.** O agente é instalado somente no
-  computador da empresa. No seu fica apenas o aplicativo de acesso remoto, que
-  abre a conexão e não mede nem envia atividade. Se a TI também instalar o
-  atualizador automático nele, este informa ao painel apenas o nome do
-  computador, a versão instalada e se a atualização deu certo — nada sobre o seu
-  uso.
+- **o que você faz no seu computador pessoal.** O agente é instalado somente no
+  computador da empresa. No seu fica apenas o aplicativo de acesso remoto, que não
+  mede o seu uso. Ele envia ao painel o seu login, o que você marcar ou escrever
+  nele, o nome do computador e a versão instalada.
 
 As únicas imagens no painel são a foto de perfil e o anexo que você mesmo
 enviar.
@@ -93,27 +94,38 @@ O tratamento se apoia em:
 ## 7. Quem tem acesso
 
 - **Você** vê apenas o seu próprio dia, com login e senha individuais.
-- **Administradores designados** ([NOMES OU CARGOS]) veem todos os
-  colaboradores, gerenciam usuários e aprovam justificativas.
-- O acesso exige autenticação; a sessão expira em 12 horas e cinco
-  senhas erradas bloqueiam o usuário por 15 minutos.
-- Os dados ficam em servidor [LOCAL / PROVEDOR], com tráfego cifrado por HTTPS,
-  e **não são compartilhados com terceiros**, salvo exigência legal ou de
-  autoridade competente.
+- **Administração** ([NOMES OU CARGOS]) vê todos os colaboradores, aprova
+  justificativas, vê o relatório e consulta a lista de usuários.
+- **Admin** ([NOMES OU CARGOS]) faz tudo isso e também gerencia usuários e
+  atualizações.
+- O acesso exige autenticação; a sessão expira em 12 horas e cinco senhas erradas
+  bloqueiam o usuário, naquele endereço de internet (IP), por 15 minutos.
+- Os dados ficam em **provedores contratados**: Vercel (hospedagem do painel) e
+  Turso (banco de dados), com tráfego cifrado por HTTPS. A conexão remota usa, por
+  enquanto, o servidor público do RustDesk, que faz um computador encontrar o outro.
+  [JURÍDICO: confirmar o país dos servidores e as regras de transferência
+  internacional.]
+- Fora esses provedores, os dados **não são compartilhados com terceiros**, salvo
+  exigência legal ou de autoridade competente.
 
 ## 8. Por quanto tempo
 
-Os registros de atividade e as justificativas são mantidos por **12 meses**, e os
-relatórios mensais por **5 anos**, pelo prazo de guarda de documentos
-trabalhistas. Encerrado o contrato, os dados são eliminados ou anonimizados ao fim desses
-prazos, ressalvada a guarda exigida por lei.
+Cada sinal recebido, minuto a minuto, é apagado depois de **90 dias**.
+
+Os totais diários, as mudanças de status, as pausas, a atividade online e as
+justificativas são mantidos por **[PRAZO — JURÍDICO DEFINE]**. O relatório mensal é
+gerado a partir deles e segue o mesmo prazo.
+
+Encerrado o contrato, os dados são eliminados ou anonimizados ao fim desse prazo,
+ressalvada a guarda exigida por lei.
 
 ## 9. Quando o monitoramento acontece
 
-O agente mede o uso do computador da empresa — inclusive quando quem usa é você,
-de casa, pelo acesso remoto. Com esse computador desligado, não há sinal algum.
-O monitoramento se destina ao horário de trabalho; sinais fora do expediente
-apenas registram que não houve atividade.
+O agente mede o uso do computador da empresa — inclusive quando quem usa é você, de
+casa, pelo acesso remoto. Com esse computador desligado, não há sinal algum. O
+monitoramento se destina ao horário de trabalho, mas o agente não desliga sozinho
+fora dele: se o computador da empresa for usado fora do expediente, esse uso também
+é registrado.
 
 ## 10. Seus direitos
 
