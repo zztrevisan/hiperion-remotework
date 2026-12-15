@@ -60,6 +60,8 @@ try {
     if (Test-Path $pedido) {
         $link = "$(Get-Content $pedido -TotalCount 1)".Trim()
         Remove-Item $pedido -Force
+        # qualquer usuario do PC escreve o pedido: um caminho de rede faria o sistema se identificar nele
+        if ($link -notmatch '^https://') { $link = '' }
     }
     $versao = (Invoke-RestMethod "$Painel/api/app/versao" -UseBasicParsing -TimeoutSec 30).versao
     if (-not $versao -or $versao.numero -le (Get-Numero)) { Set-Estado 'pronto' 'Este PC ja esta na versao liberada.'; exit 0 }
