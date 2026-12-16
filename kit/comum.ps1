@@ -101,7 +101,17 @@ function Install-Atualizador {
     }
     Write-Host 'Instalando o atualizador...'
     $pasta = "$env:ProgramData\$NomeApp\atualizador"
+    # quem nao e administrador pode criar estas pastas antes e, como dono, trocar o script que roda como SYSTEM
+    foreach ($c in "$env:ProgramData\$NomeApp", $pasta) {
+        if (-not (Test-Path -LiteralPath $c)) { continue }
+        $item = Get-Item -LiteralPath $c -Force
+        $dono = (Get-Acl -LiteralPath $c).GetOwner([Security.Principal.SecurityIdentifier]).Value
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $dono -notin 'S-1-5-18', 'S-1-5-32-544') {
+            throw "A pasta $c foi criada por alguem que nao e administrador. Apague a pasta e rode de novo."
+        }
+    }
     New-Item -ItemType Directory -Force $pasta | Out-Null
+    foreach ($c in "$env:ProgramData\$NomeApp", $pasta) { icacls $c /setowner '*S-1-5-32-544' | Out-Null }
     # o script roda como SYSTEM: so o sistema e os administradores mexem nesta pasta
     icacls $pasta /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
     Copy-Item "$PSScriptRoot\agente\atualizador.ps1" $pasta -Force
