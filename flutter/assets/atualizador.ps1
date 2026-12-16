@@ -15,8 +15,30 @@ $exe = "$raiz\$app.exe"
 $pasta = "$env:ProgramData\$app\atualizador"
 $tarefa = "$app Atualizador"
 
+# Quem nao e administrador consegue criar estas pastas antes da instalacao e ficar como dono delas.
+# O dono pode mudar as permissoes e trocar o que a tarefa do sistema executa: entao o atualizador nao roda.
+function Test-PastaSegura {
+    $itens = @("$env:ProgramData\$app", $pasta, "$pasta\pedido")
+    if (Test-Path -LiteralPath $pasta) { $itens += Get-ChildItem -LiteralPath $pasta -Force | Where-Object Name -ne 'pedido' | ForEach-Object FullName }
+    foreach ($c in $itens) {
+        if (-not (Test-Path -LiteralPath $c)) { continue }
+        try {
+            if ((Get-Item -LiteralPath $c -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+            $dono = (Get-Acl -LiteralPath $c).GetOwner([Security.Principal.SecurityIdentifier]).Value
+        } catch { return $false }
+        if ($dono -notin 'S-1-5-18', 'S-1-5-32-544') { return $false }
+    }
+    $true
+}
+
 if ($Registrar) {
+    if (-not (Test-PastaSegura)) {
+        Get-ScheduledTask -TaskName $tarefa -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
+        Write-Error "A pasta $pasta foi criada por alguem que nao e administrador. Apague a pasta e instale de novo."
+        exit 1
+    }
     New-Item -ItemType Directory -Force "$pasta\pedido" | Out-Null
+    foreach ($p in "$env:ProgramData\$app", $pasta, "$pasta\pedido") { icacls $p /setowner '*S-1-5-32-544' | Out-Null }
     # a tarefa roda como sistema: as pessoas so leem a pasta, e so escrevem em "pedido"
     icacls $pasta /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
     icacls "$pasta\pedido" /grant:r '*S-1-5-32-545:(OI)(CI)M' | Out-Null
@@ -54,6 +76,8 @@ function Set-Estado([string]$Etapa, [string]$Mensagem) {
     [IO.File]::WriteAllText("$pasta\estado.json", $json)
     Add-Content "$pasta\atualizador.log" "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ${Etapa}: $Mensagem" -Encoding UTF8
 }
+
+if (-not (Test-PastaSegura)) { exit 1 }
 
 try {
     $link = ''
