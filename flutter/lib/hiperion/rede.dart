@@ -6,6 +6,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 
 import 'estilo.dart';
 import 'sessao.dart';
+import 'sessao_regras.dart';
 
 // servidor publico do RustDesk (o padrao do RustDesk original)
 const _hostPublico = 'rs-ny.rustdesk.com';
@@ -57,4 +58,27 @@ Future<void> trocarRede(BuildContext context) async {
             ? 'Rede da Hiperion de volta.'
             : 'Usando a rede pública do RustDesk.');
   }
+}
+
+// ultimo servidor que veio do painel ("host chave"), pra so aplicar quando mudar
+const _opcaoDoPainel = 'hiperion-rede-painel';
+
+/// Aplica o servidor que o admin definiu no painel (campo "rede" de /api/eu).
+/// So mexe quando o valor do painel muda; vazio volta ao servidor que veio no app.
+/// Com a rede publica ligada, guarda pra quando a pessoa voltar.
+Future<void> aplicarRedeDoPainel(dynamic rede) async {
+  final servidor = servidorDoPainel(rede);
+  if (servidor == null) return;
+  final (host, chave) = servidor;
+  final novo = host.isEmpty ? '' : '$host $chave';
+  if (bind.mainGetLocalOption(key: _opcaoDoPainel) == novo) return;
+  final config =
+      host.isEmpty ? ServerConfig() : ServerConfig(idServer: host, key: chave);
+  if (redePublicaEmUso()) {
+    await bind.mainSetLocalOption(
+        key: _opcaoGuardada, value: host.isEmpty ? '' : config.encode());
+  } else {
+    await setServerConfig(null, null, config);
+  }
+  await bind.mainSetLocalOption(key: _opcaoDoPainel, value: novo);
 }

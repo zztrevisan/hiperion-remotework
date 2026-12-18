@@ -20,4 +20,16 @@ void main() {
     expect(sessaoAindaVale(ha1min, agora), isFalse);
     expect(sessaoAindaVale(0, agora), isFalse);
   });
+
+  test('servidor do painel: so aceita endereco e chave validos', () {
+    const chave = 'OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=';
+    expect(servidorDoPainel({'host': 'remoto.empresa.com.br', 'chave': chave}),
+        ('remoto.empresa.com.br', chave));
+    expect(servidorDoPainel({'host': '177.196.42.196:21116', 'chave': chave}),
+        ('177.196.42.196:21116', chave));
+    expect(servidorDoPainel(null), ('', ''));
+    expect(servidorDoPainel({'host': 'http://x.com', 'chave': chave}), isNull);
+    expect(servidorDoPainel({'host': 'x.com', 'chave': 'curta='}), isNull);
+    expect(servidorDoPainel('x.com'), isNull);
+  });
 }

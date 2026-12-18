@@ -92,6 +92,8 @@ for antigo, novo in [
     ('Package: rustdesk', f'Package: {NOME}'),
     ('Maintainer: rustdesk <info@rustdesk.com>', 'Maintainer: Hiperion Assessoria Contabil'),
     ('Homepage: https://rustdesk.com\n', ''),
+    # o Flutter abre a janela pelo EGL; sem ele o app fecha ao abrir (container ou instalacao minima)
+    ('Depends: libgtk-3-0t64 | libgtk-3-0,', 'Depends: libegl1, libgtk-3-0t64 | libgtk-3-0,'),
     ('Description: A remote control software.', f'Description: {TITULO}, acesso remoto da Hiperion (baseado no RustDesk).'),
 ]:
     if antigo not in controle:

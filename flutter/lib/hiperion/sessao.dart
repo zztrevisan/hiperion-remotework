@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
 import 'config.dart';
+import 'rede.dart';
 import 'sessao_regras.dart';
 
 const _kChave = 'hiperion-sessao';
@@ -108,8 +109,10 @@ class HiperionSessao {
           .get(Uri.parse('$kPainelUrl/api/eu'), headers: cabecalhos)
           .timeout(const Duration(seconds: 15));
       if (r.statusCode == 200) {
-        usuario.value = UsuarioPainel.deJson(jsonDecode(r.body));
+        final dados = jsonDecode(r.body);
+        usuario.value = UsuarioPainel.deJson(dados);
         await _salvar();
+        await _aplicarRede(dados);
       } else if (r.statusCode == 401) {
         await _limpar();
       }
@@ -135,10 +138,12 @@ class HiperionSessao {
           .get(Uri.parse('$kPainelUrl/api/eu'), headers: cabecalhos)
           .timeout(const Duration(seconds: 20));
       if (eu.statusCode != 200) return ResultadoLogin.erro;
-      usuario.value = UsuarioPainel.deJson(jsonDecode(eu.body));
+      final dados = jsonDecode(eu.body);
+      usuario.value = UsuarioPainel.deJson(dados);
       _expira = DateTime.now().add(kDuracaoSessao).millisecondsSinceEpoch;
       await _salvar();
       logado.value = true;
+      await _aplicarRede(dados);
       return ResultadoLogin.ok;
     } catch (_) {
       return ResultadoLogin.semRede;
@@ -181,6 +186,16 @@ class HiperionSessao {
       return null;
     } catch (_) {
       return 'rede';
+    }
+  }
+
+  // painel antigo nao manda "rede": nada muda
+  static Future<void> _aplicarRede(Map<String, dynamic> dados) async {
+    if (!dados.containsKey('rede')) return;
+    try {
+      await aplicarRedeDoPainel(dados['rede']);
+    } catch (e) {
+      debugPrint('hiperion: servidor do painel nao aplicado: $e');
     }
   }
 
