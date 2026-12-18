@@ -72,6 +72,13 @@ Future<void> aplicarRedeDoPainel(dynamic rede) async {
   final (host, chave) = servidor;
   final novo = host.isEmpty ? '' : '$host $chave';
   if (bind.mainGetLocalOption(key: _opcaoDoPainel) == novo) return;
+  // com proxy o teste direto nao vale; sem proxy, so troca se o servidor responder
+  if (host.isNotEmpty &&
+      !await bind.mainGetProxyStatus() &&
+      !await servidorResponde(host)) {
+    debugPrint('hiperion: servidor do painel nao responde, mantendo o atual');
+    return;
+  }
   final config =
       host.isEmpty ? ServerConfig() : ServerConfig(idServer: host, key: chave);
   if (redePublicaEmUso()) {

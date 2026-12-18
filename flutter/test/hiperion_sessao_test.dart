@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_hbb/hiperion/sessao_regras.dart';
 
@@ -31,5 +33,15 @@ void main() {
     expect(servidorDoPainel({'host': 'http://x.com', 'chave': chave}), isNull);
     expect(servidorDoPainel({'host': 'x.com', 'chave': 'curta='}), isNull);
     expect(servidorDoPainel('x.com'), isNull);
+  });
+
+  test('servidor do painel: so troca se o servidor responder', () async {
+    final aberto = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    aberto.listen((c) => c.destroy());
+    expect(await servidorResponde('127.0.0.1:${aberto.port}'), isTrue);
+    final porta = aberto.port;
+    await aberto.close();
+    expect(await servidorResponde('127.0.0.1:$porta'), isFalse);
+    expect(await servidorResponde('127.0.0.1:99999'), isFalse);
   });
 }
