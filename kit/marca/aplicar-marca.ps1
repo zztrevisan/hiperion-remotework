@@ -91,7 +91,7 @@ if (-not $servidorPublico) {
 }
 
 # 2. Propriedades do .exe
-$copyright = "Copyright (c) $((Get-Date).Year) $Empresa. Baseado no RustDesk (AGPL-3.0)."
+$copyright = "Copyright (c) $((Get-Date).Year) $Empresa. Software livre (AGPL-3.0)."
 Edit-Arquivo 'Cargo.toml' 'description = "[^"]*"' "description = `"$NomeApp`""
 Edit-Arquivo 'Cargo.toml' 'LegalCopyright = "[^"]*"' "LegalCopyright = `"$copyright`""
 Edit-Arquivo 'Cargo.toml' 'ProductName = "[^"]*"' "ProductName = `"$NomeApp`""

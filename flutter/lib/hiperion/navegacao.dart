@@ -242,7 +242,7 @@ class _HiperionRodapeState extends State<HiperionRodape> {
                 value: 'rede',
                 child: Text(redePublicaEmUso()
                     ? 'Voltar pra rede da Hiperion'
-                    : 'Usar a rede pública do RustDesk')),
+                    : 'Usar a rede pública')),
           if (podeLigarColetor())
             const PopupMenuItem(
                 value: 'coletor', child: Text('Monitorar este PC')),
