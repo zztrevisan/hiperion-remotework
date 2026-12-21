@@ -102,6 +102,22 @@ class HiperionSessao {
     _timer = Timer.periodic(const Duration(minutes: 10), (_) => validar());
   }
 
+  static var _redeSemLogin = false;
+
+  /// O Suporte nao tem login: busca so o servidor de conexao, uma vez por abertura.
+  static Future<void> redeSemLogin() async {
+    if (!isDesktop || !bind.isIncomingOnly() || _redeSemLogin) return;
+    _redeSemLogin = true;
+    try {
+      final r = await http
+          .get(Uri.parse('$kPainelUrl/api/app/rede'))
+          .timeout(const Duration(seconds: 15));
+      if (r.statusCode == 200) await _aplicarRede(jsonDecode(r.body));
+    } catch (_) {
+      // sem painel: fica no servidor que ja esta em uso
+    }
+  }
+
   static Future<void> validar() async {
     if (!logado.value) return;
     try {

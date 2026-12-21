@@ -6,7 +6,10 @@ import 'sessao.dart';
 
 /// Mostra a tela de login no lugar de [child] enquanto ninguem entrou com o usuario do painel.
 Widget hiperionExigeLogin({required Widget child}) {
-  if (!HiperionSessao.necessaria) return child;
+  if (!HiperionSessao.necessaria) {
+    HiperionSessao.redeSemLogin();
+    return child;
+  }
   HiperionSessao.iniciar();
   return Obx(() =>
       HiperionSessao.logado.value ? child : const HiperionLoginPage());
