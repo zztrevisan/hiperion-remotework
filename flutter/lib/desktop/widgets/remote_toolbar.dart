@@ -846,6 +846,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     if (widget.ffi.connType == ConnType.defaultConn) {
       toolbarItems.add(_KeyboardMenu(id: widget.id, ffi: widget.ffi));
     }
+    toolbarItems.add(_OtimizarMenu(ffi: widget.ffi));
     toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
     if (!isWeb) {
       toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
@@ -3817,5 +3818,65 @@ class _MinimizedMonitorSwitchButton extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+// Hiperion: um clique pra priorizar velocidade (qualidade baixa e codec por hardware)
+class _OtimizarMenu extends StatefulWidget {
+  final FFI ffi;
+  const _OtimizarMenu({Key? key, required this.ffi}) : super(key: key);
+
+  @override
+  State<_OtimizarMenu> createState() => _OtimizarMenuState();
+}
+
+class _OtimizarMenuState extends State<_OtimizarMenu> {
+  var _ligado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    bind.sessionGetImageQuality(sessionId: widget.ffi.sessionId).then((q) {
+      if (mounted) setState(() => _ligado = q == kRemoteImageQualityLow);
+    });
+  }
+
+  Future<String> _codecRapido() async {
+    try {
+      final Map c = jsonDecode(await bind.sessionAlternativeCodecs(
+          sessionId: widget.ffi.sessionId));
+      if (c['h265'] == true) return 'h265';
+      if (c['h264'] == true) return 'h264';
+    } catch (_) {}
+    return 'auto';
+  }
+
+  Future<void> _alternar() async {
+    final sessionId = widget.ffi.sessionId;
+    final ligar = !_ligado;
+    await bind.sessionSetImageQuality(
+        sessionId: sessionId,
+        value: ligar ? kRemoteImageQualityLow : kRemoteImageQualityBalanced);
+    await bind.sessionPeerOption(
+        sessionId: sessionId,
+        name: kOptionCodecPreference,
+        value: ligar ? await _codecRapido() : 'auto');
+    bind.sessionChangePreferCodec(sessionId: sessionId);
+    if (mounted) setState(() => _ligado = ligar);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _IconMenuButton(
+      icon: Icon(_ligado ? Icons.speed : Icons.speed_outlined,
+          color: Colors.white, size: 18),
+      tooltip: _ligado
+          ? 'Velocidade otimizada (clique pra voltar ao normal)'
+          : 'Otimizar velocidade',
+      onPressed: _alternar,
+      color: _ligado ? Colors.green[700]! : _ToolbarTheme.blueColor,
+      hoverColor:
+          _ligado ? Colors.green[800]! : _ToolbarTheme.hoverBlueColor,
+    );
   }
 }

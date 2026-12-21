@@ -32,10 +32,10 @@ Future<void> trocarRede(BuildContext context) async {
       context,
       publica
           ? 'Voltar pra rede da Hiperion'
-          : 'Usar a rede pública do RustDesk',
+          : 'Usar a rede pública',
       publica
           ? 'O app volta a usar o servidor da Hiperion. As conexões abertas caem e o ID pode levar alguns segundos pra ficar online.'
-          : 'O app passa a usar o servidor público do RustDesk (fora da Hiperion), até você voltar. As conexões abertas caem e o ID pode levar alguns segundos pra ficar online.',
+          : 'O app passa a usar o servidor público (fora da Hiperion), até você voltar. As conexões abertas caem e o ID pode levar alguns segundos pra ficar online.',
       sim: publica ? 'Voltar' : 'Usar a pública');
   if (!ok) return;
   if (publica) {
@@ -56,7 +56,7 @@ Future<void> trocarRede(BuildContext context) async {
         context,
         publica
             ? 'Rede da Hiperion de volta.'
-            : 'Usando a rede pública do RustDesk.');
+            : 'Usando a rede pública.');
   }
 }
 

@@ -94,7 +94,7 @@ for antigo, novo in [
     ('Homepage: https://rustdesk.com\n', ''),
     # o Flutter abre a janela pelo EGL; sem ele o app fecha ao abrir (container ou instalacao minima)
     ('Depends: libgtk-3-0t64 | libgtk-3-0,', 'Depends: libegl1, libgtk-3-0t64 | libgtk-3-0,'),
-    ('Description: A remote control software.', f'Description: {TITULO}, acesso remoto da Hiperion (baseado no RustDesk).'),
+    ('Description: A remote control software.', f'Description: {TITULO}, acesso remoto da Hiperion.'),
 ]:
     if antigo not in controle:
         falhas.append(f'build.py (generate_control_file): nao achei {antigo!r}')

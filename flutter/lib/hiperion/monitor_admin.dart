@@ -458,7 +458,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                 value: perfil == 'admin' || rede,
                 onChanged:
                     perfil == 'admin' ? null : (v) => setState(() => rede = v),
-                title: const Text('Pode usar a rede pública do RustDesk'),
+                title: const Text('Pode usar a rede pública'),
               ),
               if (erro.isNotEmpty)
                 Padding(
@@ -576,7 +576,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
                   onChanged: perfil == 'admin'
                       ? null
                       : (v) => setState(() => rede = v),
-                  title: const Text('Pode usar a rede pública do RustDesk'),
+                  title: const Text('Pode usar a rede pública'),
                   subtitle: Text(perfil == 'admin'
                       ? 'Admin sempre pode.'
                       : 'Aparece no menu da conta, no rodapé do app.'),
@@ -659,7 +659,7 @@ class _UsuariosPageState extends _TelaCarregada<UsuariosPage, List<dynamic>> {
       if (_temRede(u)) ...[
         const SizedBox(width: 14),
         Tooltip(
-          message: 'Pode usar a rede pública do RustDesk',
+          message: 'Pode usar a rede pública',
           child: Icon(Icons.public, size: 15, color: corMarca(context)),
         ),
       ],
